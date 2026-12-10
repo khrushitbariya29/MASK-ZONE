@@ -1,0 +1,36 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bgGlow1" cx="20%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="bgGlow2" cx="85%" cy="80%" r="60%">
+      <stop offset="0%" stop-color="#7C4DFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#070B14" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="50%" stop-color="#2979FF" />
+      <stop offset="100%" stop-color="#7C4DFF" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#070B14" />
+  <rect width="1200" height="630" fill="url(#bgGlow1)" />
+  <rect width="1200" height="630" fill="url(#bgGlow2)" />
+
+  <rect x="64" y="64" width="1072" height="502" rx="36" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.16)" stroke-width="2" />
+
+  <rect x="116" y="122" width="380" height="38" rx="19" fill="rgba(0,229,255,0.12)" stroke="rgba(0,229,255,0.35)" />
+  <text x="140" y="146" fill="#00E5FF" font-family="monospace" font-size="16" font-weight="700">CBSE AI CAPSTONE · CLASS XII A · DIU</text>
+
+  <text x="116" y="250" fill="#F5F7FF" font-family="sans-serif" font-size="68" font-weight="800">Mask Zone AI</text>
+  <text x="116" y="325" fill="url(#accentGrad)" font-family="sans-serif" font-size="52" font-weight="700">See Safety. In Real Time.</text>
+
+  <text x="116" y="395" fill="rgba(245,247,255,0.72)" font-family="sans-serif" font-size="24">100% On-Device Face Mask Detection · Zero Video Uploaded</text>
+
+  <rect x="116" y="455" width="210" height="48" rx="16" fill="#00FF9D" fill-opacity="0.14" stroke="#00FF9D" stroke-opacity="0.5" />
+  <text x="145" y="485" fill="#00FF9D" font-family="monospace" font-size="18" font-weight="700">MASK ON ✓ 96.4%</text>
+
+  <rect x="346" y="455" width="240" height="48" rx="16" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.16)" />
+  <text x="374" y="485" fill="#F5F7FF" font-family="monospace" font-size="18">Galaxy School · 843</text>
+</svg>

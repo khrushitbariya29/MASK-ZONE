@@ -1,0 +1,16 @@
+{
+  "name": "Mask Zone AI | Face Mask Detection System",
+  "short_name": "Mask Zone AI",
+  "description": "Live on-device face mask detection and AI Capstone Logbook by Class XII A, Galaxy English Medium School, Fudam, Diu.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070B14",
+  "theme_color": "#070B14",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

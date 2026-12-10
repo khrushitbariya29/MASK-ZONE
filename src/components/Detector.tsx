@@ -14,8 +14,6 @@ import {
   HelpCircle,
   RefreshCw,
   Trash2,
-  Image as ImageIcon,
-  Crosshair,
   ShieldCheck,
   Maximize2,
   Minimize2,
@@ -23,15 +21,33 @@ import {
   UserX,
   Lock,
   Activity,
+  FlipHorizontal2,
+  Clock,
+  Sparkles,
 } from 'lucide-react';
 import { useDetector } from '../detector/useDetector';
+import { DetectionStatus } from '../detector/smoothing';
+import { BackgroundDetectionMood } from './LiveBackground';
+import { ScrambleText, MagneticButton } from './MotionPrimitives';
+import { LiquidCard } from './LiquidCard';
 
-type InputMode = 'upload' | 'camera';
+type InputMode = 'camera' | 'upload';
+
+interface HistoryEvent {
+  id: number;
+  status: DetectionStatus;
+  confidence: number;
+  time: string;
+}
+
+interface DetectorProps {
+  onMoodChange?: (mood: BackgroundDetectionMood) => void;
+}
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/bmp'];
 
-export const Detector: React.FC = () => {
+export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
   const {
     videoRef,
     canvasRef,
@@ -63,17 +79,21 @@ export const Detector: React.FC = () => {
     takeSnapshot,
   } = useDetector();
 
-  const [mode, setMode] = useState<InputMode>('upload');
+  const [mode, setMode] = useState<InputMode>('camera');
+  const [isMirrored, setIsMirrored] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessingUpload, setIsProcessingUpload] = useState(false);
   const [uploadError, setUploadError] = useState<{ title: string; detail: string } | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [snapshotToast, setSnapshotToast] = useState(false);
   const [showTelemetry, setShowTelemetry] = useState(false);
+  const [historyEvents, setHistoryEvents] = useState<HistoryEvent[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
+  const lastLoggedRef = useRef<{ status: DetectionStatus; at: number }>({ status: 'NO_FACE', at: 0 });
+  const eventCounterRef = useRef(0);
 
   const cameraSupported =
     typeof navigator !== 'undefined' &&
@@ -86,6 +106,42 @@ export const Detector: React.FC = () => {
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
+
+  // Broadcast live detection verdict to the WebGL LiveBackground shader
+  useEffect(() => {
+    if (!onMoodChange) return;
+    const isActiveResult = (detectorState === 'running' && !isPaused) || Boolean(sampleImageSrc);
+    if (!isActiveResult) {
+      onMoodChange('idle');
+      return;
+    }
+    if (status === 'MASK_ON') onMoodChange('mask');
+    else if (status === 'NO_MASK') onMoodChange('nomask');
+    else if (status === 'UNCERTAIN') onMoodChange('warn');
+    else onMoodChange('idle');
+  }, [detectorState, isPaused, sampleImageSrc, status, onMoodChange]);
+
+  // Append last 10 real classification events to history timeline
+  useEffect(() => {
+    const isActiveResult = (detectorState === 'running' && !isPaused) || Boolean(sampleImageSrc);
+    if (!isActiveResult || status === 'NO_FACE') return;
+
+    const now = Date.now();
+    const changed = lastLoggedRef.current.status !== status;
+    const cooldownElapsed = now - lastLoggedRef.current.at > 2600;
+    if (!changed && !cooldownElapsed && !sampleImageSrc) return;
+
+    lastLoggedRef.current = { status, at: now };
+    eventCounterRef.current += 1;
+    const nextEvent: HistoryEvent = {
+      id: eventCounterRef.current,
+      status,
+      confidence: Math.round(confidence * 100),
+      time: new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    };
+
+    setHistoryEvents((prev) => [nextEvent, ...prev].slice(0, 10));
+  }, [status, confidence, detectorState, isPaused, sampleImageSrc]);
 
   const switchMode = (nextMode: InputMode) => {
     if (nextMode === mode) return;
@@ -111,7 +167,7 @@ export const Detector: React.FC = () => {
         resetToIdle();
         setUploadError({
           title: 'Invalid file type',
-          detail: `"${file.name}" is not a supported image. Please upload a PNG, JPG, or WebP file.`,
+          detail: `"${file.name}" is not a supported image. Please upload PNG, JPG, or WebP.`,
         });
         return;
       }
@@ -121,7 +177,7 @@ export const Detector: React.FC = () => {
         resetToIdle();
         setUploadError({
           title: 'File too large',
-          detail: `"${file.name}" exceeds the 15 MB limit. Please choose a smaller image.`,
+          detail: `"${file.name}" exceeds 15 MB. Please select a smaller image.`,
         });
         return;
       }
@@ -132,7 +188,7 @@ export const Detector: React.FC = () => {
         setIsProcessingUpload(false);
         setUploadError({
           title: 'Could not read file',
-          detail: 'There was a problem reading this file from disk. Please try again.',
+          detail: 'There was a problem reading this image from disk. Please retry.',
         });
       };
       reader.onload = (event) => {
@@ -141,7 +197,7 @@ export const Detector: React.FC = () => {
           setIsProcessingUpload(false);
           setUploadError({
             title: 'Invalid image data',
-            detail: 'Please select another PNG, JPG, or WebP file.',
+            detail: 'Please select another PNG, JPG, or WebP photo.',
           });
           return;
         }
@@ -152,7 +208,7 @@ export const Detector: React.FC = () => {
           resetToIdle();
           setUploadError({
             title: 'Image failed to load',
-            detail: 'This image could not be decoded. Please upload another photo.',
+            detail: 'This file could not be decoded. Please upload another photo.',
           });
         };
         img.onload = async () => {
@@ -178,16 +234,6 @@ export const Detector: React.FC = () => {
     e.target.value = '';
   };
 
-  const handleReRunDetection = async () => {
-    if (!loadedImageRef.current || isProcessingUpload) return;
-    setIsProcessingUpload(true);
-    try {
-      await processSampleImage(loadedImageRef.current);
-    } finally {
-      setIsProcessingUpload(false);
-    }
-  };
-
   const handleClearImage = () => {
     setUploadError(null);
     setIsProcessingUpload(false);
@@ -195,767 +241,776 @@ export const Detector: React.FC = () => {
     resetToIdle();
   };
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) handleFile(file);
+  };
+
   const handleSnapshot = () => {
-    const url = takeSnapshot();
-    if (url) {
-      setSnapshotToast(true);
-      setTimeout(() => setSnapshotToast(false), 3000);
-    }
+    takeSnapshot();
+    setSnapshotToast(true);
+    setTimeout(() => setSnapshotToast(false), 2600);
   };
 
-  const toggleFullscreen = async () => {
+  const toggleFullscreen = () => {
     if (!containerRef.current) return;
-    try {
-      if (!document.fullscreenElement) {
-        await containerRef.current.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore fullscreen denial
+    if (!document.fullscreenElement) {
+      containerRef.current.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
     }
   };
 
-  const hasResult =
-    detectorState === 'running' || detectorState === 'paused' || Boolean(sampleImageSrc);
-  const isLoadingModel = detectorState === 'loading-model' || isProcessingUpload;
+  const confPercent = Math.round(confidence * 100);
+  const maskScorePct = Math.round(rawMaskScore * 100);
+  const noMaskScorePct = Math.round(rawNoMaskScore * 100);
+  const hasActiveResult =
+    (detectorState === 'running' && !isPaused) || Boolean(sampleImageSrc);
+  const isBusy =
+    detectorState === 'requesting-permission' ||
+    detectorState === 'loading-model' ||
+    isProcessingUpload;
 
-  const getResultPresentation = () => {
-    if (isLoadingModel) {
-      return {
-        label: 'Analyzing image...',
-        detail: 'Running local computer vision model inside your browser.',
-        badgeStyle: 'bg-brand-primary/12 text-brand-primary border-brand-primary/30',
-        icon: <RefreshCw className="w-5 h-5 animate-spin shrink-0" aria-hidden="true" />,
-      };
-    }
+  // Dynamic border accent matching live detection mood
+  const panelGlowBorder =
+    !hasActiveResult
+      ? 'border-white/15'
+      : status === 'MASK_ON'
+      ? 'border-brand-ok/60 shadow-[0_0_50px_rgba(0,255,157,0.16)]'
+      : status === 'NO_MASK'
+      ? 'border-brand-bad/60 shadow-[0_0_50px_rgba(255,77,109,0.16)]'
+      : status === 'UNCERTAIN'
+      ? 'border-brand-warn/50'
+      : 'border-white/15';
 
-    if (!hasResult) {
+  // Animated SVG confidence ring geometry
+  const ringRadius = 32;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - (hasActiveResult && status !== 'NO_FACE' ? confidence : 0));
+
+  const renderVerdictBadge = () => {
+    if (!hasActiveResult) {
       return {
-        label: 'Ready to detect',
-        detail:
-          mode === 'upload'
-            ? 'Drop an image or browse to classify face mask status.'
-            : 'Start your camera to begin real-time on-device detection.',
-        badgeStyle: 'glass-subtle text-brand-muted',
-        icon: <Camera className="w-5 h-5 text-brand-muted shrink-0" aria-hidden="true" />,
+        label: 'Awaiting Input',
+        hint: mode === 'camera' ? 'Click Start Live Camera to scan in real time.' : 'Upload a face photo to run inference.',
+        icon: <Activity className="w-5 h-5 text-brand-cyan" aria-hidden="true" />,
+        pill: 'text-brand-cyan bg-brand-cyan/10 border-brand-cyan/30',
+        ringStroke: '#00E5FF',
       };
     }
 
     switch (status) {
       case 'MASK_ON':
         return {
-          label: 'Mask detected',
-          detail: `Protective mask verified at ${Math.round(confidence * 100)}% confidence.`,
-          badgeStyle: 'bg-brand-safe/15 text-brand-safe border-brand-safe/40',
-          icon: <CheckCircle2 className="w-5 h-5 text-brand-safe shrink-0" aria-hidden="true" />,
+          label: `Mask ON ✓ ${confPercent}%`,
+          hint: 'Protective mask clearly covers nose and mouth.',
+          icon: <CheckCircle2 className="w-5 h-5 text-brand-ok" aria-hidden="true" />,
+          pill: 'text-brand-ok bg-brand-ok/15 border-brand-ok/40',
+          ringStroke: '#00FF9D',
         };
       case 'NO_MASK':
         return {
-          label: 'No mask',
-          detail: `No mask detected (${Math.round(confidence * 100)}% confidence).`,
-          badgeStyle: 'bg-brand-danger/15 text-brand-danger border-brand-danger/40',
-          icon: <AlertCircle className="w-5 h-5 text-brand-danger shrink-0" aria-hidden="true" />,
+          label: `No Mask ✕ ${confPercent}%`,
+          hint: 'Unmasked lower face detected inside frame.',
+          icon: <AlertCircle className="w-5 h-5 text-brand-bad" aria-hidden="true" />,
+          pill: 'text-brand-bad bg-brand-bad/15 border-brand-bad/40',
+          ringStroke: '#FF4D6D',
         };
       case 'UNCERTAIN':
         return {
-          label: 'Mask worn incorrectly / Low confidence',
-          detail: `Confidence (${Math.round(confidence * 100)}%) is inconclusive. Center face in uniform light.`,
-          badgeStyle: 'bg-brand-warn/15 text-brand-warn border-brand-warn/40',
-          icon: <HelpCircle className="w-5 h-5 text-brand-warn shrink-0" aria-hidden="true" />,
+          label: `Improper Mask · ${confPercent}%`,
+          hint: 'Low confidence or partial coverage — check positioning.',
+          icon: <HelpCircle className="w-5 h-5 text-brand-warn" aria-hidden="true" />,
+          pill: 'text-brand-warn bg-brand-warn/15 border-brand-warn/40',
+          ringStroke: '#FFC145',
         };
-      case 'NO_FACE':
       default:
         return {
-          label: 'No face detected',
-          detail: 'Position a clear front-facing portrait within the frame.',
-          badgeStyle: 'bg-brand-warn/15 text-brand-warn border-brand-warn/40',
-          icon: <UserX className="w-5 h-5 text-brand-warn shrink-0" aria-hidden="true" />,
+          label: 'No Face Found',
+          hint: 'Center face clearly with frontal lighting.',
+          icon: <UserX className="w-5 h-5 text-brand-muted" aria-hidden="true" />,
+          pill: 'text-brand-text bg-white/10 border-white/20',
+          ringStroke: '#2979FF',
         };
     }
   };
 
-  const resultView = getResultPresentation();
-  const confidencePct = hasResult && status !== 'NO_FACE' ? Math.round(confidence * 100) : 0;
+  const verdict = renderVerdictBadge();
+  const faceCount = hasActiveResult && status !== 'NO_FACE' ? 1 : 0;
 
   return (
-    <section id="demo" className="py-8 md:py-12 relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Large Frosted Detection Workspace */}
-        <div
-          ref={containerRef}
-          className={`glass p-4 sm:p-6 md:p-8 shadow-mibi-lg transition-all duration-300 ${
-            isFullscreen ? 'fixed inset-0 z-50 rounded-none overflow-y-auto bg-brand-bg' : ''
-          }`}
-        >
-          {/* Workspace Header + Segmented Control */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 mb-6 border-b border-brand-border">
-            <div>
-              <span className="text-caption font-mono font-semibold uppercase tracking-wider text-brand-primary block">
-                Detection Workspace
-              </span>
-              <h2 className="text-fluid-h2 text-brand-text mt-0.5">
-                Analyze a photo or live camera feed
-              </h2>
-            </div>
+    <section
+      id="demo"
+      ref={containerRef}
+      className="py-16 md:py-24 relative"
+    >
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Section Heading */}
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <ScrambleText text="01 · LIVE DETECTION WORKSPACE" />
+          </div>
+          <h2 className="text-fluid-h2 text-brand-text">
+            Test the vision model <span className="gradient-text">in one click.</span>
+          </h2>
+          <p className="mt-2.5 text-sm sm:text-base text-brand-muted">
+            Switch seamlessly between live webcam scanning and static photo analysis — every tensor stays inside your device memory.
+          </p>
+        </div>
 
-            {/* Segmented Mode Control (Upload / Camera) */}
+        {/* Hidden File Picker */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp"
+          onChange={handleFileInputChange}
+          className="hidden"
+          aria-label="Upload an image for face mask detection"
+        />
+
+        {/* Snapshot Download Confirmation */}
+        {snapshotToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-6 right-6 z-50 glass-strong px-4 py-3 rounded-2xl flex items-center gap-2.5 text-sm text-brand-text border border-brand-ok/40 shadow-glow-safe"
+          >
+            <CheckCircle2 className="w-4 h-4 text-brand-ok" aria-hidden="true" />
+            <span>Annotated snapshot downloaded</span>
+          </div>
+        )}
+
+        {/* Main Liquid Glass Workspace Panel */}
+        <div className={`liquid-glass p-4 sm:p-6 md:p-8 border transition-all duration-300 ${panelGlowBorder}`}>
+          {/* Top Bar: Segmented Input Switch + Utility Controls + Privacy Pill */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/10">
             <div
               role="tablist"
-              aria-label="Detection mode"
-              className="inline-flex p-1 rounded-2xl glass-subtle self-start sm:self-auto"
+              aria-label="Detection Input Mode"
+              className="inline-flex items-center p-1 rounded-2xl bg-white/[0.04] border border-white/10"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'upload'}
-                onClick={() => switchMode('upload')}
-                className={`min-h-[44px] px-4 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-all cursor-pointer ${
-                  mode === 'upload'
-                    ? 'bg-brand-primary text-white dark:text-[#070B14] font-semibold shadow-mibi-sm'
-                    : 'text-brand-muted hover:text-brand-text'
-                }`}
-              >
-                <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                <span>Upload</span>
-              </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={mode === 'camera'}
                 onClick={() => switchMode('camera')}
-                className={`min-h-[44px] px-4 rounded-xl text-sm font-medium inline-flex items-center gap-2 transition-all cursor-pointer ${
+                className={`min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   mode === 'camera'
-                    ? 'bg-brand-primary text-white dark:text-[#070B14] font-semibold shadow-mibi-sm'
+                    ? 'bg-gradient-to-r from-brand-cyan to-brand-blue text-[#070B14] shadow-glow-cyan'
                     : 'text-brand-muted hover:text-brand-text'
                 }`}
               >
                 <Camera className="w-4 h-4" aria-hidden="true" />
-                <span>Camera</span>
+                <span>Live Camera</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'upload'}
+                onClick={() => switchMode('upload')}
+                className={`min-h-[44px] inline-flex items-center gap-2 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  mode === 'upload'
+                    ? 'bg-gradient-to-r from-brand-cyan to-brand-blue text-[#070B14] shadow-glow-cyan'
+                    : 'text-brand-muted hover:text-brand-text'
+                }`}
+              >
+                <Upload className="w-4 h-4" aria-hidden="true" />
+                <span>Upload Image</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-ok">
+                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Processed on your device. Nothing is uploaded.</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSoundEnabled(!soundEnabled)}
+                className="btn-icon"
+                title={soundEnabled ? 'Mute alert audio' : 'Enable alert audio'}
+                aria-label={soundEnabled ? 'Mute alert audio' : 'Enable alert audio'}
+                aria-pressed={soundEnabled}
+              >
+                {soundEnabled ? <Volume2 className="w-4 h-4 text-brand-cyan" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsMirrored(!isMirrored)}
+                className={`btn-icon ${isMirrored ? '!border-brand-cyan/40 text-brand-cyan' : ''}`}
+                title="Toggle Horizontal Mirror"
+                aria-label="Toggle mirror view"
+                aria-pressed={isMirrored}
+              >
+                <FlipHorizontal2 className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowHud(!showHud)}
+                className={`btn-icon ${showHud ? '!border-brand-cyan/40 text-brand-cyan' : ''}`}
+                title="Toggle Canvas HUD Box"
+                aria-label="Toggle bounding box overlay"
+                aria-pressed={showHud}
+              >
+                <ShieldCheck className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="btn-icon hidden sm:inline-flex"
+                title="Toggle Fullscreen"
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          {/* 2-Column Workspace Layout */}
+          {/* Grid: Left Media Viewport (7 Cols) + Right Telemetry Dashboard (5 Cols) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* LEFT: Media Stage & Controls (7 Columns) */}
+            {/* LEFT: Camera / Drop Zone / Canvas Overlay */}
             <div className="lg:col-span-7 space-y-4">
-              {/* Stage Container */}
               <div
-                onDragOver={(e) => {
-                  if (mode === 'upload') {
-                    e.preventDefault();
-                    setIsDragging(true);
-                  }
-                }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={(e) => {
-                  if (mode !== 'upload') return;
-                  e.preventDefault();
-                  setIsDragging(false);
-                  const file = e.dataTransfer.files?.[0];
-                  if (file) handleFile(file);
-                }}
-                className={`relative w-full aspect-[4/3] sm:aspect-video rounded-2xl overflow-hidden flex items-center justify-center border transition-all duration-200 ${
+                onDragOver={mode === 'upload' ? handleDragOver : undefined}
+                onDragLeave={mode === 'upload' ? handleDragLeave : undefined}
+                onDrop={mode === 'upload' ? handleDrop : undefined}
+                className={`relative aspect-[4/3] rounded-[24px] overflow-hidden border bg-[#060911] flex items-center justify-center transition-all duration-200 ${
                   isDragging
-                    ? 'border-brand-primary ring-2 ring-brand-primary/35 scale-[1.01] bg-brand-primary/5'
-                    : 'border-brand-border bg-black/95'
+                    ? 'border-brand-cyan ring-4 ring-brand-cyan/20 scale-[1.01]'
+                    : 'border-white/15'
                 }`}
               >
-                {/* Live Camera Video Element */}
+                {/* Webcam Video Stream */}
                 <video
                   ref={videoRef}
                   playsInline
                   muted
-                  className={`absolute inset-0 w-full h-full object-cover ${
-                    isCameraActive && !sampleImageSrc
-                      ? 'opacity-100'
-                      : 'opacity-0 pointer-events-none'
-                  } ${facingMode === 'user' ? 'scale-x-[-1]' : ''}`}
+                  className={`w-full h-full object-cover ${isMirrored ? '-scale-x-100' : ''} ${
+                    mode === 'camera' && isCameraActive ? 'block' : 'hidden'
+                  }`}
                 />
 
-                {/* Uploaded Image Preview */}
-                {sampleImageSrc && (
+                {/* Static Image Preview */}
+                {mode === 'upload' && sampleImageSrc && (
                   <img
                     src={sampleImageSrc}
-                    alt="Uploaded portrait preview for mask detection"
-                    className="absolute inset-0 w-full h-full object-contain bg-black"
+                    alt="Uploaded photo preview"
+                    className={`w-full h-full object-contain bg-[#060911] ${isMirrored ? '-scale-x-100' : ''}`}
                   />
                 )}
 
-                {/* Real-time Canvas Annotation Overlay */}
+                {/* Bounding Box & Rounded Corner-Bracket Canvas Overlay */}
                 <canvas
                   ref={canvasRef}
-                  className="absolute inset-0 w-full h-full object-contain pointer-events-none z-10"
+                  aria-hidden="true"
+                  className={`absolute inset-0 w-full h-full pointer-events-none object-contain ${
+                    isMirrored ? '-scale-x-100' : ''
+                  } ${(mode === 'camera' && isCameraActive) || (mode === 'upload' && sampleImageSrc) ? 'block' : 'hidden'}`}
                 />
 
-                {/* Live Camera Badge */}
-                {isCameraActive && !sampleImageSrc && (
-                  <div className="absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-white/15 text-[11px] font-mono text-white">
-                    <span className="w-2 h-2 rounded-full bg-brand-safe" />
-                    <span>LIVE</span>
+                {/* Top Floating Video Status Indicator */}
+                {mode === 'camera' && isCameraActive && (
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-mono text-white">
+                      <span className={`w-2 h-2 rounded-full ${isPaused ? 'bg-brand-warn' : 'bg-brand-ok animate-pulse'}`} />
+                      {isPaused ? 'PAUSED' : 'LIVE CAMERA'} · {facingMode === 'user' ? 'FRONT' : 'BACK'}
+                    </span>
+
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-mono text-brand-cyan">
+                      {stats.currentFps > 0 ? `${stats.currentFps} FPS` : 'SCANNING'}
+                    </span>
                   </div>
                 )}
 
-                {/* UPLOAD: Preview Top-Right Replace & Remove Icon Controls */}
-                {mode === 'upload' && sampleImageSrc && !isLoadingModel && (
-                  <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+                {/* Upload Quick Floating Replace / Remove Bar */}
+                {mode === 'upload' && sampleImageSrc && !isProcessingUpload && (
+                  <div className="absolute top-3 right-3 flex items-center gap-2 z-20">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="btn-icon bg-black/75 text-white border-white/20 hover:bg-black"
-                      aria-label="Replace image"
-                      title="Replace image"
+                      className="btn-secondary !min-h-[40px] !px-3 !text-xs !bg-black/75 !text-white"
                     >
-                      <Upload className="w-4 h-4" aria-hidden="true" />
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Replace</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleClearImage}
-                      className="btn-icon bg-black/75 text-white border-white/20 hover:bg-brand-danger"
-                      aria-label="Remove image"
-                      title="Remove image"
+                      className="btn-icon !min-w-[40px] !min-h-[40px] !bg-black/75 !text-white"
+                      aria-label="Remove uploaded image"
                     >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 )}
 
-                {/* UPLOAD: Idle & Error Overlays */}
-                {mode === 'upload' && !sampleImageSrc && !isLoadingModel && (
-                  <div
-                    tabIndex={0}
-                    role="button"
-                    aria-label="Drop an image here or press Enter to browse files"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        fileInputRef.current?.click();
-                      }
-                    }}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="relative z-20 w-full h-full flex flex-col items-center justify-center p-6 text-center bg-brand-surface/95 cursor-pointer"
-                  >
-                    {uploadError ? (
-                      <>
-                        <div className="w-12 h-12 rounded-2xl bg-brand-danger/12 border border-brand-danger/35 flex items-center justify-center text-brand-danger mb-3">
-                          <AlertCircle className="w-6 h-6" aria-hidden="true" />
-                        </div>
-                        <h3 className="text-fluid-h3 text-brand-text mb-1">
-                          {uploadError.title}
-                        </h3>
-                        <p className="text-caption text-brand-muted max-w-md mb-5">
-                          {uploadError.detail}
-                        </p>
-                        <button
+                {/* IDLE STATE: Camera */}
+                {mode === 'camera' && !isCameraActive && !isBusy && !cameraError && (
+                  <div className="p-6 sm:p-8 text-center max-w-md space-y-5">
+                    <div className="w-16 h-16 mx-auto rounded-2xl bg-brand-cyan/10 border border-brand-cyan/30 flex items-center justify-center text-brand-cyan shadow-glow-cyan">
+                      <Camera className="w-8 h-8" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-2">
+                      <h3 className="font-heading font-semibold text-lg text-brand-text">
+                        Real-Time Webcam Mask Scanner
+                      </h3>
+                      <p className="text-xs sm:text-sm text-brand-muted">
+                        Grant camera access when prompted. Inference runs in local WebGL/canvas memory with zero video recording or uploads.
+                      </p>
+                    </div>
+                    {cameraSupported ? (
+                      <div className="flex flex-wrap justify-center gap-2.5">
+                        <MagneticButton
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            fileInputRef.current?.click();
-                          }}
+                          onClick={startLiveDetection}
                           className="btn-primary"
                         >
-                          <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                          <span>Retry upload</span>
+                          <Camera className="w-4 h-4" aria-hidden="true" />
+                          <span>Start Live Camera</span>
+                        </MagneticButton>
+                        <button
+                          type="button"
+                          onClick={() => switchMode('upload')}
+                          className="btn-secondary"
+                        >
+                          <Upload className="w-4 h-4 text-brand-cyan" aria-hidden="true" />
+                          <span>Use Photo Instead</span>
                         </button>
-                      </>
-                    ) : (
-                      <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl border-2 border-dashed border-brand-border hover:border-brand-primary/60 transition-colors">
-                        <div className="w-12 h-12 rounded-2xl bg-brand-primary/12 border border-brand-primary/25 flex items-center justify-center text-brand-primary mx-auto mb-3">
-                          <Upload className="w-6 h-6" aria-hidden="true" />
-                        </div>
-                        <h3 className="text-fluid-h3 text-brand-text mb-1">
-                          Drop an image or browse
-                        </h3>
-                        <p className="text-caption text-brand-muted mb-5">
-                          Accepted formats: PNG, JPG, WebP · Max size 15 MB
-                        </p>
-                        <span className="btn-primary">Choose Image</span>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {/* CAMERA: Idle & Browser Support Overlays */}
-                {mode === 'camera' && detectorState === 'idle' && (
-                  <div className="relative z-20 w-full h-full flex flex-col items-center justify-center p-6 text-center bg-brand-surface/95">
-                    {!cameraSupported ? (
-                      <>
-                        <div className="w-12 h-12 rounded-2xl bg-brand-warn/12 border border-brand-warn/35 flex items-center justify-center text-brand-warn mb-3">
-                          <CameraOff className="w-6 h-6" aria-hidden="true" />
-                        </div>
-                        <h3 className="text-fluid-h3 text-brand-text mb-1">
-                          Camera not supported
-                        </h3>
-                        <p className="text-caption text-brand-muted max-w-md mb-5">
-                          Your browser does not support live webcam capture. Upload a photo instead.
+                    ) : (
+                      <div className="space-y-3">
+                        <p className="text-xs text-brand-warn font-mono">
+                          Camera API unavailable in this browser. Switch to image upload below.
                         </p>
                         <button
                           type="button"
                           onClick={() => switchMode('upload')}
                           className="btn-primary"
                         >
-                          <ImageIcon className="w-4 h-4" aria-hidden="true" />
-                          <span>Switch to Upload</span>
+                          Switch to Upload Image
                         </button>
-                      </>
-                    ) : (
-                      <>
-                        <div className="w-12 h-12 rounded-2xl bg-brand-primary/12 border border-brand-primary/25 flex items-center justify-center text-brand-primary mb-3">
-                          <Camera className="w-6 h-6" aria-hidden="true" />
-                        </div>
-                        <h3 className="text-fluid-h3 text-brand-text mb-1">
-                          Live webcam detection
-                        </h3>
-                        <p className="text-caption text-brand-muted max-w-sm mb-5">
-                          Your browser will ask for camera access. Video frames are analyzed locally in memory and never uploaded.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={startLiveDetection}
-                          className="btn-primary"
-                        >
-                          <Camera className="w-4 h-4" aria-hidden="true" />
-                          <span>Start Camera</span>
-                        </button>
-                      </>
+                      </div>
                     )}
                   </div>
                 )}
 
-                {/* REQUESTING PERMISSION STATE */}
-                {detectorState === 'requesting-permission' && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-brand-surface/95">
-                    <RefreshCw className="w-8 h-8 text-brand-primary animate-spin mb-3" aria-hidden="true" />
-                    <h3 className="text-fluid-h3 text-brand-text mb-1">
-                      Requesting camera permission...
+                {/* IDLE STATE: Upload Drop Zone */}
+                {mode === 'upload' && !sampleImageSrc && !isProcessingUpload && !uploadError && (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Drop an image here or browse from device"
+                    className="w-full h-full flex flex-col items-center justify-center p-6 sm:p-8 text-center cursor-pointer border-2 border-dashed border-white/15 hover:border-brand-cyan/50 rounded-[24px] transition-colors"
+                  >
+                    <div className="w-16 h-16 rounded-2xl bg-brand-cyan/10 border border-brand-cyan/30 flex items-center justify-center text-brand-cyan mb-4">
+                      <Upload className="w-7 h-7" aria-hidden="true" />
+                    </div>
+                    <h3 className="font-heading font-semibold text-lg text-brand-text mb-1.5">
+                      {isDragging ? 'Release image to scan' : 'Drop an image or browse'}
                     </h3>
-                    <p className="text-caption text-brand-muted max-w-xs">
-                      Click &ldquo;Allow&rdquo; in your browser permission prompt to start live detection.
+                    <p className="text-xs sm:text-sm text-brand-muted max-w-sm">
+                      Supports PNG, JPG, and WebP up to 15 MB. Analyzed completely offline in your browser.
                     </p>
+                    <span className="mt-4 btn-secondary text-xs">
+                      Select Photo
+                    </span>
                   </div>
                 )}
 
-                {/* MODEL LOADING / PROCESSING SKELETON & PROGRESS */}
-                {isLoadingModel && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-brand-surface/92">
-                    <div className="w-full max-w-xs space-y-3">
-                      <RefreshCw className="w-8 h-8 text-brand-primary animate-spin mx-auto" aria-hidden="true" />
-                      <h3 className="text-fluid-h3 text-brand-text">
-                        {isProcessingUpload ? 'Analyzing image...' : 'Loading detection model...'}
+                {/* LOADING / PERMISSION / SKELETON SCAN STATE */}
+                {isBusy && (
+                  <div className="absolute inset-0 z-30 bg-[#070B14]/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
+                    {/* Scanning line sweep */}
+                    <div className="absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand-cyan to-transparent animate-scan" />
+
+                    {/* Skeleton HUD Card */}
+                    <div className="w-48 h-32 rounded-2xl border border-white/10 bg-white/[0.04] animate-pulse flex flex-col items-center justify-center gap-3 mb-4 p-4">
+                      <div className="w-10 h-10 rounded-full bg-brand-cyan/20 border border-brand-cyan/40 animate-ping" />
+                      <div className="w-28 h-2 rounded-full bg-white/15" />
+                    </div>
+
+                    <p className="font-heading font-semibold text-sm sm:text-base text-brand-text">
+                      {detectorState === 'requesting-permission'
+                        ? 'Waiting for camera permission...'
+                        : detectorState === 'loading-model'
+                        ? 'Loading vision inference pipeline...'
+                        : 'Scanning image tensors on-device...'}
+                    </p>
+                    <div className="mt-3 w-48 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div className="h-full w-2/3 rounded-full bg-gradient-to-r from-brand-cyan via-brand-blue to-brand-violet animate-pulse" />
+                    </div>
+                  </div>
+                )}
+
+                {/* CAMERA PERMISSION / HARDWARE ERROR STATE */}
+                {mode === 'camera' && (cameraError || detectorState === 'error') && !isCameraActive && !isBusy && (
+                  <div role="alert" className="p-6 sm:p-8 text-center max-w-md space-y-4">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-bad/15 border border-brand-bad/40 flex items-center justify-center text-brand-bad">
+                      <CameraOff className="w-7 h-7" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h3 className="font-heading font-semibold text-base sm:text-lg text-brand-text">
+                        {cameraError?.message || 'Unable to start camera or load model'}
                       </h3>
-                      <div className="w-full h-1.5 rounded-full bg-brand-surface-2 overflow-hidden">
-                        <div className="h-full w-2/3 rounded-full bg-brand-primary animate-pulse" />
-                      </div>
-                      <p className="text-caption text-brand-muted">
-                        Initializing local TensorFlow.js & facial ROI analyzer
+                      <p className="text-xs sm:text-sm text-brand-muted">
+                        {cameraError?.solution || 'Check camera access or switch to uploading a photo.'}
                       </p>
                     </div>
-                  </div>
-                )}
-
-                {/* CAMERA / MODEL ERROR STATE */}
-                {detectorState === 'error' && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-5 text-center bg-brand-surface/95 overflow-y-auto">
-                    <div className="w-12 h-12 rounded-2xl bg-brand-danger/12 border border-brand-danger/35 flex items-center justify-center text-brand-danger mb-3 shrink-0">
-                      <AlertCircle className="w-6 h-6" aria-hidden="true" />
-                    </div>
-                    <h3 className="text-fluid-h3 text-brand-text mb-1">
-                      {cameraError ? cameraError.message : 'Unable to start detection'}
-                    </h3>
-                    <p className="text-caption text-brand-muted max-w-md mb-4">
-                      {cameraError?.solution || 'Check permissions or try uploading a photo instead.'}
-                    </p>
-
-                    {cameraError?.type === 'PERMISSION_DENIED' && (
-                      <div className="w-full max-w-md glass-subtle p-3.5 mb-4 text-left text-caption text-brand-muted space-y-1">
-                        <div className="font-semibold text-brand-text">How to enable camera access:</div>
-                        <p>
-                          Click the site lock/camera icon in your address bar, allow Camera access, and click Retry below.
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center justify-center gap-2.5">
-                      {cameraSupported && (
-                        <button
-                          type="button"
-                          onClick={startLiveDetection}
-                          className="btn-primary"
-                        >
-                          <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                          <span>Retry Camera</span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => switchMode('upload')}
-                        className="btn-secondary"
-                      >
-                        <ImageIcon className="w-4 h-4" aria-hidden="true" />
+                    <div className="flex flex-wrap justify-center gap-2.5">
+                      <button type="button" onClick={startLiveDetection} className="btn-primary text-xs">
+                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                        <span>Retry Camera</span>
+                      </button>
+                      <button type="button" onClick={() => switchMode('upload')} className="btn-secondary text-xs">
+                        <Upload className="w-4 h-4 text-brand-cyan" aria-hidden="true" />
                         <span>Upload Image</span>
                       </button>
                     </div>
                   </div>
                 )}
 
-                {/* PAUSED INDICATOR */}
-                {detectorState === 'paused' && (
-                  <div className="absolute top-3 left-3 z-20 px-3 py-1 rounded-full bg-black/80 border border-white/15 text-brand-warn font-mono text-xs inline-flex items-center gap-1.5">
-                    <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Paused</span>
+                {/* UPLOAD VALIDATION / DECODE ERROR STATE */}
+                {mode === 'upload' && uploadError && !isProcessingUpload && (
+                  <div role="alert" className="p-6 sm:p-8 text-center max-w-md space-y-4">
+                    <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-bad/15 border border-brand-bad/40 flex items-center justify-center text-brand-bad">
+                      <AlertCircle className="w-7 h-7" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1.5">
+                      <h3 className="font-heading font-semibold text-base sm:text-lg text-brand-text">
+                        {uploadError.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-brand-muted">{uploadError.detail}</p>
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadError(null);
+                          fileInputRef.current?.click();
+                        }}
+                        className="btn-primary text-xs"
+                      >
+                        <Upload className="w-4 h-4" aria-hidden="true" />
+                        <span>Try Another File</span>
+                      </button>
+                      <button type="button" onClick={handleClearImage} className="btn-secondary text-xs">
+                        Reset
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
 
-              {/* Hidden File Picker */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/*"
-                onChange={handleFileInputChange}
-                className="hidden"
-                aria-label="Upload photo for face mask detection"
-              />
-
-              {/* Action Controls Bar */}
-              <div className="p-3 sm:p-4 glass-subtle flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {mode === 'upload' ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        disabled={isLoadingModel}
-                        className="btn-secondary"
-                      >
-                        <Upload className="w-4 h-4" aria-hidden="true" />
-                        <span>{sampleImageSrc ? 'Replace' : 'Browse'}</span>
-                      </button>
-
-                      {sampleImageSrc && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={handleReRunDetection}
-                            disabled={isLoadingModel}
-                            className="btn-primary"
-                          >
-                            {isLoadingModel ? (
-                              <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
-                            ) : (
-                              <Crosshair className="w-4 h-4" aria-hidden="true" />
-                            )}
-                            <span>{isLoadingModel ? 'Detecting...' : 'Re-detect'}</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleClearImage}
-                            disabled={isLoadingModel}
-                            className="btn-icon"
-                            aria-label="Clear image"
-                            title="Clear image"
-                          >
-                            <Trash2 className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                        </>
-                      )}
-                    </>
-                  ) : detectorState === 'running' || detectorState === 'paused' ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={stopLiveDetection}
-                        className="min-h-[44px] px-4 rounded-2xl bg-brand-danger text-white font-semibold text-sm inline-flex items-center gap-2 hover:brightness-110 transition-all cursor-pointer"
-                      >
-                        <CameraOff className="w-4 h-4" aria-hidden="true" />
-                        <span>Stop</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={togglePause}
-                        className="btn-icon"
-                        aria-label={isPaused ? 'Resume live detection' : 'Pause live detection'}
-                        title={isPaused ? 'Resume' : 'Pause'}
-                      >
-                        {isPaused ? (
-                          <Play className="w-4 h-4 text-brand-safe" aria-hidden="true" />
-                        ) : (
-                          <Pause className="w-4 h-4 text-brand-warn" aria-hidden="true" />
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={switchCamera}
-                        className="btn-icon"
-                        aria-label="Switch camera"
-                        title="Switch camera (front/back)"
-                      >
-                        <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                      </button>
-                    </>
-                  ) : (
-                    cameraSupported && (
+              {/* Camera Controls Action Bar */}
+              {mode === 'camera' && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isCameraActive ? (
                       <button
                         type="button"
                         onClick={startLiveDetection}
-                        disabled={detectorState === 'requesting-permission' || detectorState === 'loading-model'}
-                        className="btn-primary"
+                        disabled={isBusy}
+                        className="btn-primary text-xs"
                       >
                         <Camera className="w-4 h-4" aria-hidden="true" />
                         <span>Start Camera</span>
                       </button>
-                    )
-                  )}
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          onClick={stopLiveDetection}
+                          className="btn-secondary !border-brand-bad/40 !text-brand-bad text-xs"
+                        >
+                          <CameraOff className="w-4 h-4" aria-hidden="true" />
+                          <span>Stop</span>
+                        </button>
+                        <button type="button" onClick={togglePause} className="btn-secondary text-xs">
+                          {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                          <span>{isPaused ? 'Resume' : 'Pause'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={switchCamera}
+                          className="btn-secondary text-xs"
+                          title="Switch Front / Back Camera"
+                        >
+                          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                          <span>Flip Camera</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
 
-                  {/* Utility Icon Controls */}
-                  <button
-                    type="button"
-                    onClick={() => setShowHud(!showHud)}
-                    aria-pressed={showHud}
-                    aria-label={showHud ? 'Hide bounding box HUD' : 'Show bounding box HUD'}
-                    title="Toggle bounding box overlay HUD"
-                    className={`btn-icon ${
-                      showHud ? 'border-brand-primary text-brand-primary' : 'text-brand-muted'
-                    }`}
-                  >
-                    <Crosshair className="w-4 h-4" aria-hidden="true" />
-                  </button>
-
-                  {mode === 'camera' && (
-                    <button
-                      type="button"
-                      onClick={() => setSoundEnabled(!soundEnabled)}
-                      aria-pressed={soundEnabled}
-                      aria-label={soundEnabled ? 'Mute alert sound' : 'Enable alert sound'}
-                      title="Toggle audio chime"
-                      className={`btn-icon ${
-                        soundEnabled ? 'border-brand-primary text-brand-primary' : 'text-brand-muted'
-                      }`}
-                    >
-                      {soundEnabled ? (
-                        <Volume2 className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <VolumeX className="w-4 h-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  )}
-
-                  {hasResult && (
+                  {isCameraActive && (
                     <button
                       type="button"
                       onClick={handleSnapshot}
-                      className="btn-icon"
-                      aria-label="Capture and download snapshot"
-                      title="Capture snapshot"
+                      className="btn-secondary text-xs"
                     >
-                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <Download className="w-4 h-4 text-brand-cyan" aria-hidden="true" />
+                      <span>Snapshot</span>
                     </button>
                   )}
+                </div>
+              )}
 
+              {/* Upload Controls Bar */}
+              {mode === 'upload' && sampleImageSrc && (
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={toggleFullscreen}
-                    className="btn-icon"
-                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-                    title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen kiosk view'}
+                    onClick={() => loadedImageRef.current && processSampleImage(loadedImageRef.current)}
+                    disabled={isProcessingUpload}
+                    className="btn-primary text-xs"
                   >
-                    {isFullscreen ? (
-                      <Minimize2 className="w-4 h-4" aria-hidden="true" />
-                    ) : (
-                      <Maximize2 className="w-4 h-4" aria-hidden="true" />
-                    )}
+                    <RefreshCw className="w-4 h-4" aria-hidden="true" />
+                    <span>Re-Scan Photo</span>
                   </button>
-                </div>
-
-                {/* Threshold Slider */}
-                <div className="flex items-center gap-2.5 w-full sm:w-auto">
-                  <label
-                    htmlFor="sensitivity-threshold"
-                    className="inline-flex items-center gap-1.5 text-caption font-medium text-brand-muted"
-                  >
-                    <Sliders className="w-3.5 h-3.5 text-brand-primary" aria-hidden="true" />
-                    <span>Sensitivity</span>
-                  </label>
-                  <input
-                    id="sensitivity-threshold"
-                    type="range"
-                    min="0.50"
-                    max="0.95"
-                    step="0.05"
-                    value={threshold}
-                    onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                    className="flex-1 sm:w-28 accent-brand-primary cursor-pointer min-h-[44px]"
-                  />
-                  <span className="font-mono text-xs font-semibold text-brand-text w-10 text-right">
-                    {Math.round(threshold * 100)}%
-                  </span>
-                </div>
-              </div>
-
-              {snapshotToast && (
-                <div
-                  role="status"
-                  className="p-3 rounded-xl bg-brand-safe/15 border border-brand-safe/40 text-brand-safe text-xs font-medium flex items-center gap-2"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Annotated snapshot saved locally.</span>
+                  <button type="button" onClick={handleSnapshot} className="btn-secondary text-xs">
+                    <Download className="w-4 h-4 text-brand-cyan" aria-hidden="true" />
+                    <span>Download Annotated PNG</span>
+                  </button>
                 </div>
               )}
             </div>
 
-            {/* RIGHT: Glass Result Panel (5 Columns, stacks below on mobile) */}
-            <aside className="lg:col-span-5 glass-subtle p-5 sm:p-6 space-y-5" aria-label="Detection Results">
-              <div className="flex items-center justify-between border-b border-brand-border pb-3">
-                <h3 className="text-fluid-h3 text-brand-text">Result</h3>
-                <span className="font-mono text-[11px] text-brand-muted">
-                  {hasResult
-                    ? isSimulated && !isCameraActive && !sampleImageSrc
-                      ? 'Fallback mode'
-                      : 'On-device pipeline'
-                    : 'Idle'}
-                </span>
-              </div>
+            {/* RIGHT: Side Dashboard (Confidence Ring, FPS, People, Mask Ratio, Last 10 Events) */}
+            <div className="lg:col-span-5 space-y-4">
+              {/* Verdict + Animated Confidence Ring Card */}
+              <LiquidCard className="p-5">
+                <div className="flex items-center justify-between gap-4" aria-live="polite">
+                  <div className="space-y-1.5 min-w-0">
+                    <span className="text-[11px] font-mono text-brand-muted uppercase tracking-wider block">
+                      REAL-TIME CLASSIFICATION
+                    </span>
+                    <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs sm:text-sm font-mono font-bold ${verdict.pill}`}>
+                      {verdict.icon}
+                      <span>{verdict.label}</span>
+                    </div>
+                    <p className="text-xs text-brand-muted pt-1 leading-relaxed">
+                      {verdict.hint}
+                    </p>
+                  </div>
 
-              {/* Screen-reader live region with explicit Status Badge (Icon + Text) */}
-              <div
-                aria-live="polite"
-                className={`p-4 rounded-2xl border flex items-start gap-3 transition-colors ${resultView.badgeStyle}`}
-              >
-                {resultView.icon}
-                <div>
-                  <div className="font-semibold text-sm">{resultView.label}</div>
-                  <p className="text-caption mt-0.5 opacity-90">{resultView.detail}</p>
+                  {/* Animated SVG Confidence Ring */}
+                  <div className="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                    <svg className="w-20 h-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={ringRadius}
+                        stroke="rgba(255,255,255,0.09)"
+                        strokeWidth="6"
+                        fill="none"
+                      />
+                      <circle
+                        cx="40"
+                        cy="40"
+                        r={ringRadius}
+                        stroke={verdict.ringStroke}
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        fill="none"
+                        strokeDasharray={ringCircumference}
+                        strokeDashoffset={ringOffset}
+                        className="transition-[stroke-dashoffset,stroke] duration-300 ease-out"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
+                      <span className="text-sm font-bold text-brand-text tabular-nums">
+                        {hasActiveResult && status !== 'NO_FACE' ? `${confPercent}%` : '--'}
+                      </span>
+                      <span className="text-[9px] text-brand-muted uppercase">CONF</span>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* No-face / Retry recovery action */}
-              {hasResult && status === 'NO_FACE' && (
-                <button
-                  type="button"
-                  onClick={mode === 'upload' ? handleClearImage : resetToIdle}
-                  className="w-full btn-secondary"
-                >
-                  <RefreshCw className="w-4 h-4" aria-hidden="true" />
-                  <span>{mode === 'upload' ? 'Try another photo' : 'Reset camera'}</span>
-                </button>
-              )}
+                {/* Probability Score Bars */}
+                <div className="mt-4 pt-4 border-t border-white/10 space-y-2.5 text-xs font-mono">
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-brand-ok font-semibold">Mask ON</span>
+                      <span className="tabular-nums text-brand-text">{hasActiveResult ? `${maskScorePct}%` : '--'}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-brand-ok transition-all duration-300"
+                        style={{ width: `${hasActiveResult ? maskScorePct : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between">
+                      <span className="text-brand-bad font-semibold">No Mask</span>
+                      <span className="tabular-nums text-brand-text">{hasActiveResult ? `${noMaskScorePct}%` : '--'}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-brand-bad transition-all duration-300"
+                        style={{ width: `${hasActiveResult ? noMaskScorePct : 0}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </LiquidCard>
 
-              {/* Refined Confidence Bar + Breakdown */}
-              <div className="space-y-4">
-                <div className="flex items-end justify-between">
-                  <span className="text-caption text-brand-muted">Overall confidence</span>
-                  <strong className="text-2xl font-bold font-mono text-brand-text">
-                    {hasResult && status !== 'NO_FACE' ? `${confidencePct}%` : '—'}
+              {/* Live Metrics Strip: FPS, People Count, Mask/No-Mask Ratio */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="glass-subtle p-3.5 text-center">
+                  <span className="text-[10px] font-mono text-brand-muted uppercase block">Live FPS</span>
+                  <strong className="font-heading text-lg text-brand-cyan tabular-nums">
+                    {stats.currentFps > 0 ? stats.currentFps : mode === 'upload' && sampleImageSrc ? '1×' : '0'}
                   </strong>
                 </div>
-
-                {/* Mask vs No Mask Probability Bars */}
-                <div className="space-y-3 pt-1">
-                  <div>
-                    <div className="flex justify-between text-xs font-mono mb-1">
-                      <span className="text-brand-safe font-semibold inline-flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Mask detected
-                      </span>
-                      <span className="text-brand-text font-semibold">
-                        {hasResult && status !== 'NO_FACE' ? `${Math.round(rawMaskScore * 100)}%` : '0%'}
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-brand-surface overflow-hidden border border-brand-border">
-                      <div
-                        className="h-full bg-brand-safe transition-all duration-200"
-                        style={{
-                          width: `${hasResult && status !== 'NO_FACE' ? Math.round(rawMaskScore * 100) : 0}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-xs font-mono mb-1">
-                      <span className="text-brand-danger font-semibold inline-flex items-center gap-1.5">
-                        <AlertCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                        No mask
-                      </span>
-                      <span className="text-brand-text font-semibold">
-                        {hasResult && status !== 'NO_FACE' ? `${Math.round(rawNoMaskScore * 100)}%` : '0%'}
-                      </span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-brand-surface overflow-hidden border border-brand-border">
-                      <div
-                        className="h-full bg-brand-danger transition-all duration-200"
-                        style={{
-                          width: `${hasResult && status !== 'NO_FACE' ? Math.round(rawNoMaskScore * 100) : 0}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
+                <div className="glass-subtle p-3.5 text-center">
+                  <span className="text-[10px] font-mono text-brand-muted uppercase block">People</span>
+                  <strong className="font-heading text-lg text-brand-text tabular-nums">
+                    {faceCount}
+                  </strong>
+                </div>
+                <div className="glass-subtle p-3.5 text-center">
+                  <span className="text-[10px] font-mono text-brand-muted uppercase block">Mask Ratio</span>
+                  <strong className="font-heading text-lg text-brand-ok tabular-nums">
+                    {stats.framesAnalyzed > 0 ? `${stats.maskRatioPercent}%` : '--'}
+                  </strong>
                 </div>
               </div>
 
-              {/* Optional Diagnostics Toggle (Real telemetry when active) */}
-              {hasResult && telemetry && (
-                <div className="pt-3 border-t border-brand-border">
-                  <button
-                    type="button"
-                    onClick={() => setShowTelemetry(!showTelemetry)}
-                    aria-expanded={showTelemetry}
-                    className="w-full min-h-[44px] flex items-center justify-between text-xs font-mono text-brand-muted hover:text-brand-text cursor-pointer"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Activity className="w-3.5 h-3.5 text-brand-primary" aria-hidden="true" />
-                      Biometric telemetry
-                    </span>
-                    <span>{showTelemetry ? 'Hide' : 'Show'}</span>
-                  </button>
+              {/* Mask vs No-Mask Ratio Bar */}
+              <div className="glass-subtle p-4 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-brand-muted uppercase">Session Compliance Split</span>
+                  <span className="text-brand-text tabular-nums">{stats.framesAnalyzed} scans</span>
+                </div>
+                <div className="h-2 rounded-full bg-brand-bad/40 overflow-hidden flex">
+                  <div
+                    className="h-full bg-brand-ok transition-all duration-300"
+                    style={{ width: `${stats.framesAnalyzed > 0 ? stats.maskRatioPercent : 50}%` }}
+                  />
+                </div>
+              </div>
 
-                  {showTelemetry && (
-                    <div className="mt-2 space-y-2 text-xs font-mono">
-                      <div className="flex justify-between">
-                        <span className="text-brand-muted">Airway occlusion</span>
-                        <span className="text-brand-text font-semibold">
-                          {Math.round(telemetry.maskOcclusionScore * 100)}%
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-brand-muted">Lighting</span>
-                        <span className="text-brand-text">{telemetry.lightingQuality}</span>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-brand-muted shrink-0">FPS / Frames</span>
-                        <span className="text-brand-text">
-                          {isCameraActive ? `${stats.currentFps || 15} FPS` : 'Static'} · {stats.framesAnalyzed}
-                        </span>
-                      </div>
-                      <div className="flex justify-between gap-2">
-                        <span className="text-brand-muted shrink-0">Note</span>
-                        <span className="text-right text-brand-text">{telemetry.decisionReason}</span>
-                      </div>
-                    </div>
+              {/* Threshold + Telemetry Engine Info */}
+              <div className="glass-subtle p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <label htmlFor="threshold-slider" className="text-brand-text flex items-center gap-1.5 font-semibold">
+                    <Sliders className="w-3.5 h-3.5 text-brand-cyan" aria-hidden="true" />
+                    <span>Confidence Threshold</span>
+                  </label>
+                  <span className="text-brand-cyan font-bold tabular-nums">{Math.round(threshold * 100)}%</span>
+                </div>
+                <input
+                  id="threshold-slider"
+                  type="range"
+                  min={0.5}
+                  max={0.95}
+                  step={0.05}
+                  value={threshold}
+                  onChange={(e) => setThreshold(parseFloat(e.target.value))}
+                  className="w-full accent-[#00E5FF] cursor-pointer"
+                />
+                <div className="flex items-center justify-between text-[11px] font-mono text-brand-muted">
+                  <span>Engine: {isSimulated ? 'Spatial Biometric Heuristic' : 'TensorFlow.js Model'}</span>
+                  {telemetry && (
+                    <button
+                      type="button"
+                      onClick={() => setShowTelemetry(!showTelemetry)}
+                      className="text-brand-cyan hover:underline cursor-pointer"
+                    >
+                      {showTelemetry ? 'Hide Telemetry' : 'Inspect ROI'}
+                    </button>
                   )}
                 </div>
-              )}
-
-              {/* Honest Privacy & Scope Note */}
-              <div className="pt-3 border-t border-brand-border space-y-2 text-caption text-brand-muted">
-                <div className="flex items-start gap-2">
-                  <Lock className="w-4 h-4 text-brand-primary shrink-0 mt-0.5" aria-hidden="true" />
-                  <p>
-                    100% client-side execution. Uploaded photos and camera video are analyzed in browser memory and never stored or sent to a server.
-                  </p>
-                </div>
-                <div className="flex items-start gap-2">
-                  <ShieldCheck className="w-4 h-4 text-brand-muted shrink-0 mt-0.5" aria-hidden="true" />
-                  <p>
-                    Educational AI capstone prototype; results depend on lighting and angle.
-                  </p>
-                </div>
+                {showTelemetry && telemetry && (
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/10 text-[11px] font-mono">
+                    <div>Disparity: <strong className="text-brand-text">{telemetry.chromaticDisparity.toFixed(2)}</strong></div>
+                    <div>Occlusion: <strong className="text-brand-text">{Math.round(telemetry.maskOcclusionScore * 100)}%</strong></div>
+                  </div>
+                )}
               </div>
-            </aside>
+
+              {/* Detection History Timeline (Last 10 Events) */}
+              <div className="glass-subtle p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-brand-text font-semibold flex items-center gap-1.5 uppercase">
+                    <Clock className="w-3.5 h-3.5 text-brand-cyan" aria-hidden="true" />
+                    <span>Detection History (Last 10)</span>
+                  </span>
+                  {historyEvents.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setHistoryEvents([])}
+                      className="text-brand-muted hover:text-brand-text cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+
+                {historyEvents.length === 0 ? (
+                  <p className="text-xs text-brand-muted py-2">
+                    Recent detection events will stream here as frames are classified.
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5 max-h-40 overflow-y-auto pr-1 text-xs font-mono">
+                    {historyEvents.map((ev) => (
+                      <li
+                        key={ev.id}
+                        className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.07]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              ev.status === 'MASK_ON'
+                                ? 'bg-brand-ok'
+                                : ev.status === 'NO_MASK'
+                                ? 'bg-brand-bad'
+                                : 'bg-brand-warn'
+                            }`}
+                          />
+                          <span className="text-brand-text font-semibold">
+                            {ev.status === 'MASK_ON'
+                              ? 'Mask ON ✓'
+                              : ev.status === 'NO_MASK'
+                              ? 'No Mask ✕'
+                              : 'Improper Mask'}
+                          </span>
+                        </span>
+                        <span className="text-brand-muted tabular-nums">
+                          {ev.confidence}% · {ev.time}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </div>

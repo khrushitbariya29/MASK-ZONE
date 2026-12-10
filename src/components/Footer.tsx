@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { ArrowUp, ShieldCheck, Lock, FileText, BookOpen } from 'lucide-react';
+import { ArrowUp, ShieldCheck, Lock, FileText, BookOpen, Github, MapPin } from 'lucide-react';
 import { PROJECT_DATA } from '../content/projectData';
 import { Modal } from './Modal';
+import { MagneticButton } from './MotionPrimitives';
 
 interface FooterProps {
   onOpenLogbook?: () => void;
@@ -16,182 +16,149 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const quickLinks = [
+    { href: '#home', label: 'Home' },
+    { href: '#demo', label: 'Live Demo' },
+    { href: '#how-it-works', label: 'How It Works' },
+    { href: '#logbook', label: 'Project Logbook' },
+    { href: '#tech', label: 'Model & Tech' },
+    { href: '#features', label: 'Features' },
+    { href: '#impact', label: 'Use Cases' },
+    { href: '#team', label: 'Team & School' },
+    { href: '#faq', label: 'FAQ' },
+  ];
+
   return (
-    <footer className="border-t border-[var(--border)] glass-subtle rounded-none py-12 md:py-16 text-brand-text">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start mb-10"
-        >
-          
-          {/* Brand Info */}
+    <footer className="border-t border-white/10 glass-subtle rounded-none py-14 md:py-16 text-brand-text">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start mb-10">
+          {/* Brand & School Address */}
           <div className="md:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-primary-2 flex items-center justify-center p-0.5 shadow-apple-sm">
-                <ShieldCheck className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#00E5FF] via-[#2979FF] to-[#7C4DFF] flex items-center justify-center">
+                <ShieldCheck className="w-5 h-5 text-[#070B14] stroke-[2.2]" aria-hidden="true" />
               </div>
-              <div className="flex items-center gap-2 font-heading font-bold text-xl text-brand-text">
+              <div className="flex items-center gap-2 font-heading font-bold text-xl">
                 <span>Mask Zone</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary font-mono border border-brand-primary/30 font-semibold">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-brand-cyan/15 text-brand-cyan font-mono border border-brand-cyan/30">
                   AI
                 </span>
               </div>
             </div>
 
-            <p className="text-xs sm:text-sm text-brand-muted max-w-md leading-relaxed font-sans">
-              An AI Capstone Project by the students of Class XII A, {PROJECT_DATA.school}. Engineered for contactless campus health surveillance under CBSE Subject Code 843 guidelines.
+            <p className="text-xs sm:text-sm text-brand-muted max-w-md leading-relaxed">
+              See Safety. In Real Time. Live in-browser face mask detection and AI Capstone Project Logbook by Class XII A under CBSE Subject Code 843.
             </p>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-surface-2/60 border border-brand-border text-xs font-mono text-brand-primary">
-              <Lock className="w-3.5 h-3.5" />
+            <div className="flex items-start gap-2 text-xs text-brand-muted font-mono">
+              <MapPin className="w-4 h-4 text-brand-cyan shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{PROJECT_DATA.school} · Academic Session {PROJECT_DATA.academicYear}</span>
+            </div>
+
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-ok">
+              <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>100% On-Device Inference · Zero Cloud Storage</span>
             </div>
           </div>
 
-          {/* Quick Links Column 1 */}
-          <div className="md:col-span-3 space-y-2 text-xs font-mono">
-            <h4 className="font-bold text-brand-text uppercase tracking-wider mb-3.5">
-              Project Chapters
+          {/* Quick Section Links */}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-brand-text">
+              Quick Navigation
             </h4>
-            <ul className="space-y-2 text-brand-muted">
-              <li>
-                <a href="#overview" className="hover:text-brand-primary transition-colors">
-                  01 · Academic Overview
-                </a>
-              </li>
-              <li>
-                <a href="#problem" className="hover:text-brand-primary transition-colors">
-                  02 · Problem Scoping (4Ws)
-                </a>
-              </li>
-              <li>
-                <a href="#users" className="hover:text-brand-primary transition-colors">
-                  03 · Stakeholder Empathy
-                </a>
-              </li>
-              <li>
-                <a href="#solution" className="hover:text-brand-primary transition-colors">
-                  04 · Brainstorming & Selection
-                </a>
-              </li>
-              <li>
-                <a href="#data-exploration" className="hover:text-brand-primary transition-colors">
-                  06 · Data Lab & Analysis
-                </a>
-              </li>
-              <li>
-                <a href="#ai-modelling" className="hover:text-brand-primary transition-colors">
-                  07 · AI Neural Architecture
-                </a>
-              </li>
+            <ul className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs font-mono text-brand-muted">
+              {quickLinks.map((item) => (
+                <li key={item.href}>
+                  <a href={item.href} className="hover:text-brand-cyan transition-colors inline-block py-0.5">
+                    {item.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Quick Links Column 2 */}
-          <div className="md:col-span-4 space-y-2 text-xs font-mono">
-            <h4 className="font-bold text-brand-text uppercase tracking-wider mb-3.5">
-              Verification & Evaluator Tools
+          {/* Tools & Magnetic Links */}
+          <div className="md:col-span-3 space-y-3.5">
+            <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-brand-text">
+              Resources &amp; Repository
             </h4>
-            <ul className="space-y-2 text-brand-muted">
-              <li>
-                <a href="#model-evaluation" className="hover:text-brand-primary transition-colors">
-                  08 · Confusion Matrix & Evaluation
-                </a>
-              </li>
-              <li>
-                <a href="#demo" className="hover:text-brand-primary transition-colors">
-                  09 · Live In-Browser Demo
-                </a>
-              </li>
-              <li>
-                <a href="#ethics-sdg" className="hover:text-brand-primary transition-colors">
-                  10 · AI Ethics & UN SDGs
-                </a>
-              </li>
-              <li>
-                <a href="#team" className="hover:text-brand-primary transition-colors">
-                  12 · Capstone Team & Mentors
-                </a>
-              </li>
-              <li>
-                <a href="#documentation" className="hover:text-brand-primary transition-colors">
-                  14 · Official Video & Dossier
-                </a>
-              </li>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <a
+                href="https://github.com/khrushitbariya29/MASK-ZONE"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-icon"
+                aria-label="Open GitHub Repository"
+                title="GitHub Repository"
+              >
+                <Github className="w-4 h-4" aria-hidden="true" />
+              </a>
               {onOpenLogbook && (
-                <li className="pt-1">
-                  <button
-                    type="button"
-                    onClick={onOpenLogbook}
-                    className="min-h-[44px] py-1 text-left text-brand-primary hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Official Capstone Logbook (PDF)</span>
-                  </button>
-                </li>
+                <MagneticButton
+                  type="button"
+                  onClick={onOpenLogbook}
+                  className="btn-icon"
+                  aria-label="Open Official Logbook"
+                  title="Capstone Logbook"
+                >
+                  <FileText className="w-4 h-4 text-brand-cyan" aria-hidden="true" />
+                </MagneticButton>
               )}
               {onOpenGlossary && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={onOpenGlossary}
-                    className="min-h-[44px] py-1 text-left text-[var(--accent-2)] hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>Project AI Glossary for Evaluators</span>
-                  </button>
-                </li>
+                <MagneticButton
+                  type="button"
+                  onClick={onOpenGlossary}
+                  className="btn-icon"
+                  aria-label="Open AI Glossary"
+                  title="AI Glossary"
+                >
+                  <BookOpen className="w-4 h-4 text-brand-violet" aria-hidden="true" />
+                </MagneticButton>
               )}
-            </ul>
+            </div>
           </div>
+        </div>
 
-        </motion.div>
-
-        {/* Academic Credentials & Back to Top */}
-        <div className="border-t border-[var(--border)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-brand-muted">
-          <div>
-            <span>CBSE Subject Code 843 · Session 2026–2027 · {PROJECT_DATA.school}</span>
-          </div>
+        {/* Bottom Copyright + Privacy + Back to Top */}
+        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-brand-muted">
+          <span>© 2026–2027 Class XII A · Galaxy English Medium School, Fudam, Diu</span>
 
           <div className="flex items-center gap-4">
             <button
               type="button"
               onClick={() => setShowPrivacyModal(true)}
-              className="min-h-[44px] px-2 hover:text-brand-text transition-colors cursor-pointer underline underline-offset-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              className="min-h-[44px] px-2 hover:text-brand-text transition-colors cursor-pointer underline underline-offset-4"
             >
-              Privacy Declaration
+              Privacy Notice
             </button>
-            <button
+            <MagneticButton
               type="button"
               onClick={scrollToTop}
               className="btn-secondary text-xs font-sans"
               aria-label="Back to top of page"
             >
-              <ArrowUp className="w-3.5 h-3.5" />
+              <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back to Top</span>
-            </button>
+            </MagneticButton>
           </div>
         </div>
       </div>
 
-      {/* Privacy Policy Modal */}
+      {/* Privacy Notice Modal */}
       <Modal
         isOpen={showPrivacyModal}
         onClose={() => setShowPrivacyModal(false)}
         title="Privacy & Data Protection Declaration"
       >
-        <div className="space-y-4 text-sm text-brand-muted leading-relaxed font-sans">
+        <div className="space-y-4 text-sm text-brand-muted leading-relaxed">
           <p>
-            <strong className="text-brand-text font-semibold">100% Client-Side Video Processing:</strong> The Mask Zone AI live detection system runs in-browser utilizing client hardware acceleration. All frame analysis occurs directly in volatile memory.
+            <strong className="text-brand-text font-semibold">100% Client-Side Video Processing:</strong> Mask Zone AI executes directly in your browser using HTML5 Canvas &amp; WebGL. All frame analysis occurs strictly in ephemeral client memory.
           </p>
           <p>
-            <strong className="text-brand-text font-semibold">Zero Image Persistence:</strong> No facial photographs, video streams, or biometric templates are stored, recorded, cached on physical disks, or transmitted to any external server.
+            <strong className="text-brand-text font-semibold">Zero Image Persistence:</strong> No webcam footage, snapshots, or facial biometric templates are uploaded or stored on any external server.
           </p>
           <p>
-            <strong className="text-brand-text font-semibold">Academic Compliance:</strong> Designed strictly in alignment with the CBSE Class XII Artificial Intelligence Capstone guidelines and the Indian Digital Personal Data Protection Act (DPDPA).
+            <strong className="text-brand-text font-semibold">CBSE Capstone Compliance:</strong> Engineered by Class XII A, Galaxy English Medium School, Fudam, Diu under CBSE Subject Code 843 responsible AI guidelines.
           </p>
         </div>
       </Modal>

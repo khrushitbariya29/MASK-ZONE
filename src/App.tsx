@@ -1,126 +1,136 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+import { LiveBackground, BackgroundDetectionMood } from './components/LiveBackground';
+import { Preloader } from './components/Preloader';
+import { CustomCursor } from './components/CustomCursor';
 import { Nav } from './components/Nav';
 import { Hero } from './components/Hero';
-import { Overview } from './components/Overview';
-import { ProblemScoping } from './components/ProblemScoping';
-import { Empathy } from './components/Empathy';
-import { Solution } from './components/Solution';
-import { DataAcquisition } from './components/DataAcquisition';
-import { DataExploration } from './components/DataExploration';
-import { AiModelling } from './components/AiModelling';
-import { ModelEvaluation } from './components/ModelEvaluation';
 import { Detector } from './components/Detector';
-import { AiEthicsSdg } from './components/AiEthicsSdg';
-import { Testing } from './components/Testing';
+import { HowItWorksSection } from './components/HowItWorksSection';
+import { LogbookTimelineSection } from './components/LogbookTimelineSection';
+import { ModelTechSection } from './components/ModelTechSection';
+import { FeaturesBentoSection } from './components/FeaturesBentoSection';
+import { UseCasesSection } from './components/UseCasesSection';
 import { Team } from './components/Team';
-import { Timeline } from './components/Timeline';
-import { DocumentationVideo } from './components/DocumentationVideo';
+import { FaqSection } from './components/FaqSection';
+import { FinalCtaSection } from './components/FinalCtaSection';
 import { Footer } from './components/Footer';
 import { LogbookModal } from './components/LogbookModal';
 import { GlossaryModal } from './components/GlossaryModal';
-import { AmbientGlow } from './components/AmbientGlow';
 
-export const App: React.FC = () => {
+gsap.registerPlugin(ScrollTrigger);
+
+export function App() {
   const [currentLang, setCurrentLang] = useState<'en' | 'gu'>('en');
   const [showLogbookModal, setShowLogbookModal] = useState(false);
   const [showGlossaryModal, setShowGlossaryModal] = useState(false);
+  const [detectionMood, setDetectionMood] = useState<BackgroundDetectionMood>('idle');
 
-  const toggleLanguage = () => {
-    setCurrentLang((prev) => (prev === 'en' ? 'gu' : 'en'));
-  };
+  // Lenis smooth scroll synced cleanly with GSAP ScrollTrigger
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lenis = new Lenis({
+      duration: 1.05,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const tickerCallback = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerCallback);
+    gsap.ticker.lagSmoothing(0);
+
+    return () => {
+      gsap.ticker.remove(tickerCallback);
+      lenis.destroy();
+    };
+  }, []);
 
   const scrollTo = (id: string) => {
-    const element = document.getElementById(id);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text selection:bg-brand-primary selection:text-black relative overflow-x-hidden">
-      {/* Dynamic Cursor Spotlight & Ambient Drifting Orbs */}
-      <AmbientGlow />
+    <div className="min-h-screen flex flex-col relative selection:bg-brand-cyan/30 selection:text-brand-text">
+      {/* 4-Layer Live WebGL Aurora + Neural Particle + 3D Mesh Background */}
+      <LiveBackground detectionMood={detectionMood} />
 
-      {/* Sticky Navigation */}
+      {/* Shield/Mask Draw Preloader + Curtain Reveal */}
+      <Preloader />
+
+      {/* Custom Pointer Dot & Trailing Glass Ring (Desktop) */}
+      <CustomCursor />
+
+      {/* A. Floating Liquid Glass Navbar + Scroll Progress */}
       <Nav
         currentLang={currentLang}
-        onToggleLang={toggleLanguage}
+        onToggleLang={() => setCurrentLang(currentLang === 'en' ? 'gu' : 'en')}
         onOpenLogbook={() => setShowLogbookModal(true)}
         onOpenGlossary={() => setShowGlossaryModal(true)}
       />
 
-      {/* Main Content Landmark */}
+      {/* Main Content Landmark — Sections B through K */}
       <main id="main-content" className="flex-1">
-        {/* 00. Hero / Home */}
+        {/* B. Hero */}
         <Hero
           currentLang={currentLang}
           onDemoClick={() => scrollTo('demo')}
-          onExploreClick={() => scrollTo('overview')}
+          onExploreClick={() => scrollTo('how-it-works')}
           onOpenLogbook={() => setShowLogbookModal(true)}
         />
 
-        {/* 01. Live In-Browser AI Detection Workspace (Primary Focus) */}
-        <Detector />
+        {/* C. Live AI Detection Demo (Core Workspace) */}
+        <Detector onMoodChange={setDetectionMood} />
 
-        {/* 02. Academic Overview & Objectives */}
-        <Overview />
+        {/* D. How It Works (Pinned Connector Pipeline) */}
+        <HowItWorksSection />
 
-        {/* 02. Problem Scoping & 4Ws Canvas */}
-        <ProblemScoping />
+        {/* E. Project Logbook Timeline (CBSE Capstone) */}
+        <LogbookTimelineSection onOpenLogbook={() => setShowLogbookModal(true)} />
 
-        {/* 03. User Empathy & Stakeholder Map */}
-        <Empathy />
+        {/* F. Model & Tech (Metrics, Convergence Curve, Confusion Matrix, Marquee) */}
+        <ModelTechSection />
 
-        {/* 04. Brainstorming & Selection */}
-        <Solution />
+        {/* G. Features Bento Grid (Specular Highlight Cards) */}
+        <FeaturesBentoSection />
 
-        {/* 05. Data Acquisition & Sourcing */}
-        <DataAcquisition />
+        {/* H. Use Cases & Impact (Horizontal Scroll Gallery + SDGs) */}
+        <UseCasesSection />
 
-        {/* 06. Data Exploration Laboratory */}
-        <DataExploration />
-
-        {/* 07. AI Modelling & Neural Architecture */}
-        <AiModelling />
-
-        {/* 08. Model Evaluation & Confusion Matrix */}
-        <ModelEvaluation />
-
-        {/* 10. AI Ethics & UN SDGs */}
-        <AiEthicsSdg />
-
-        {/* 11. Testing & Stakeholder Feedback */}
-        <Testing />
-
-        {/* 12. The Capstone Team & Mentorship */}
+        {/* I. Team & School (Class XII A & Mentors) */}
         <Team />
 
-        {/* 13. Timeline & Milestones */}
-        <Timeline />
+        {/* J. FAQ (Spring Accordion) */}
+        <FaqSection />
 
-        {/* 14. Documentation & Video Pitch */}
-        <DocumentationVideo onOpenLogbook={() => setShowLogbookModal(true)} />
+        {/* K. Final CTA (Particle Burst) */}
+        <FinalCtaSection
+          onStartDemo={() => scrollTo('demo')}
+          onOpenLogbook={() => setShowLogbookModal(true)}
+        />
       </main>
 
-      {/* Footer */}
+      {/* L. Liquid Glass Footer */}
       <Footer
         onOpenLogbook={() => setShowLogbookModal(true)}
         onOpenGlossary={() => setShowGlossaryModal(true)}
       />
 
-      {/* Official CBSE Logbook Printable / PDF Modal */}
-      <LogbookModal
-        isOpen={showLogbookModal}
-        onClose={() => setShowLogbookModal(false)}
-      />
-
-      {/* Project AI Glossary Modal for Evaluators */}
-      <GlossaryModal
-        isOpen={showGlossaryModal}
-        onClose={() => setShowGlossaryModal(false)}
-      />
+      {/* Printable Official Logbook & AI Glossary Modals */}
+      <LogbookModal isOpen={showLogbookModal} onClose={() => setShowLogbookModal(false)} />
+      <GlossaryModal isOpen={showGlossaryModal} onClose={() => setShowGlossaryModal(false)} />
     </div>
   );
-};
+}
 
 export default App;
