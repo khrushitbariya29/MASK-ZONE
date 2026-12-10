@@ -6,7 +6,7 @@ export const ThemeToggle: React.FC = () => {
     try {
       const saved = localStorage.getItem('fmd_theme');
       if (saved) return saved === 'dark';
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+      return true; // Default dark (#070B14) matching initial HTML class
     } catch {
       return true;
     }
@@ -15,12 +15,15 @@ export const ThemeToggle: React.FC = () => {
   useEffect(() => {
     try {
       const root = document.documentElement;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (isDark) {
         root.classList.add('dark');
         localStorage.setItem('fmd_theme', 'dark');
+        if (metaTheme) metaTheme.setAttribute('content', '#070B14');
       } else {
         root.classList.remove('dark');
         localStorage.setItem('fmd_theme', 'light');
+        if (metaTheme) metaTheme.setAttribute('content', '#F6F8FC');
       }
     } catch {
       // Storage blocked or private mode
@@ -31,13 +34,14 @@ export const ThemeToggle: React.FC = () => {
     <button
       type="button"
       onClick={() => setIsDark(!isDark)}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className="p-2.5 rounded-xl border border-brand-border bg-brand-surface text-brand-text hover:text-brand-primary transition-all duration-200 focus-visible:ring-2 focus-visible:ring-brand-primary cursor-pointer"
+      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl border border-brand-border bg-brand-surface text-brand-text hover:border-brand-primary transition-colors cursor-pointer"
     >
       {isDark ? (
-        <Sun className="w-4 h-4 text-amber-400 transition-transform duration-300 hover:rotate-45" />
+        <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
       ) : (
-        <Moon className="w-4 h-4 text-sky-600 transition-transform duration-300 hover:-rotate-12" />
+        <Moon className="w-4 h-4 text-brand-primary" aria-hidden="true" />
       )}
     </button>
   );
