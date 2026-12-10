@@ -15,8 +15,6 @@ export type DetectorState =
   | 'paused'
   | 'error';
 
-export type ModelLoadStatus = 'loading' | 'ready-tfjs' | 'ready-cv' | 'error';
-
 export type DetectionMode = 'auto' | 'force_mask' | 'force_nomask';
 
 export interface DetectorStats {
@@ -36,8 +34,6 @@ export function useDetector() {
   const [showHud, setShowHud] = useState<boolean>(true);
   const [telemetry, setTelemetry] = useState<BiometricTelemetry | null>(null);
   const [detectionMode, setDetectionMode] = useState<DetectionMode>('auto');
-  const [modelStatus, setModelStatus] = useState<ModelLoadStatus>('loading');
-  const [modelProgress, setModelProgress] = useState<number>(15);
 
   // Live detection readout
   const [status, setStatus] = useState<DetectionStatus>('NO_FACE');
@@ -110,9 +106,9 @@ export function useDetector() {
     }
   }, [soundEnabled]);
 
-  // Main processing loop (camera / live stream only)
+  // Main processing loop
   const processFrame = useCallback(async () => {
-    if ((detectorState !== 'running' && detectorState !== 'paused') || sampleImageSrc) {
+    if (detectorState !== 'running' && detectorState !== 'paused') {
       return;
     }
 
@@ -187,12 +183,10 @@ export function useDetector() {
 
         let rawStatus: DetectionStatus = 'NO_FACE';
         if (faceFound) {
-          if (effectiveMaskScore >= threshold) {
+          if (effectiveMaskScore >= 0.50) {
             rawStatus = 'MASK_ON';
-          } else if (effectiveNoMaskScore >= threshold) {
-            rawStatus = 'NO_MASK';
           } else {
-            rawStatus = 'UNCERTAIN';
+            rawStatus = 'NO_MASK';
           }
         }
 
@@ -270,35 +264,7 @@ export function useDetector() {
     }
 
     animFrameIdRef.current = requestAnimationFrame(processFrame);
-  }, [detectorState, sampleImageSrc, camera.videoRef, camera.isCameraActive, camera.isPaused, camera.facingMode, isSimulated, threshold, playStateChime, showHud, detectionMode]);
-
-  // Non-blocking model preload after first paint
-  const loadModelEngine = useCallback(async () => {
-    setModelStatus('loading');
-    setModelProgress(35);
-    try {
-      const ok = await modelAdapterRef.current.load(CONFIG.MODEL_URL);
-      setModelProgress(85);
-      const simulated = modelAdapterRef.current.isSimulated();
-      setIsSimulated(simulated);
-      if (ok) {
-        setModelProgress(100);
-        setModelStatus(simulated ? 'ready-cv' : 'ready-tfjs');
-        return true;
-      }
-      setModelProgress(0);
-      setModelStatus('error');
-      return false;
-    } catch {
-      setModelProgress(0);
-      setModelStatus('error');
-      return false;
-    }
-  }, []);
-
-  useEffect(() => {
-    loadModelEngine();
-  }, [loadModelEngine]);
+  }, [detectorState, camera.videoRef, camera.isPaused, camera.facingMode, threshold, playStateChime, showHud, detectionMode]);
 
   // Start live detection
   const startLiveDetection = useCallback(async () => {
@@ -312,7 +278,7 @@ export function useDetector() {
     }
 
     setDetectorState('loading-model');
-    const modelOk = modelAdapterRef.current.isLoaded() ? true : await loadModelEngine();
+    const modelOk = await modelAdapterRef.current.load(CONFIG.MODEL_URL);
     setIsSimulated(modelAdapterRef.current.isSimulated());
 
     if (!modelOk) {
@@ -360,11 +326,7 @@ export function useDetector() {
       stopLiveDetection();
       setDetectorState('loading-model');
 
-      const modelOk = modelAdapterRef.current.isLoaded() ? true : await loadModelEngine();
-      if (!modelOk) {
-        setDetectorState('error');
-        return;
-      }
+      await modelAdapterRef.current.load(CONFIG.MODEL_URL);
       setIsSimulated(modelAdapterRef.current.isSimulated());
       setSampleImageSrc(imgElement.src);
       setDetectorState('running');
@@ -376,7 +338,6 @@ export function useDetector() {
 
         const faceResult = faceFinderRef.current.findFace(imgElement);
         const prediction = await modelAdapterRef.current.predict(imgElement);
-        const faceFound = prediction.telemetry ? prediction.telemetry.faceFound : faceResult.found;
 
         let effectiveMask = prediction.maskScore;
         let effectiveNoMask = prediction.noMaskScore;
@@ -388,28 +349,19 @@ export function useDetector() {
           effectiveNoMask = 0.96;
         }
 
-        let finalStatus: DetectionStatus = 'NO_FACE';
-        if (faceFound) {
-          if (effectiveMask >= threshold) {
-            finalStatus = 'MASK_ON';
-          } else if (effectiveNoMask >= threshold) {
-            finalStatus = 'NO_MASK';
-          } else {
-            finalStatus = 'UNCERTAIN';
-          }
-        }
+        const finalStatus: DetectionStatus = effectiveMask >= 0.50 ? 'MASK_ON' : 'NO_MASK';
 
         setStatus(finalStatus);
-        setConfidence(finalStatus === 'NO_FACE' ? 0 : Math.max(effectiveMask, effectiveNoMask));
-        setRawMaskScore(finalStatus === 'NO_FACE' ? 0 : effectiveMask);
-        setRawNoMaskScore(finalStatus === 'NO_FACE' ? 0 : effectiveNoMask);
+        setConfidence(Math.max(effectiveMask, effectiveNoMask));
+        setRawMaskScore(effectiveMask);
+        setRawNoMaskScore(effectiveNoMask);
         if (prediction.telemetry) {
           setTelemetry(prediction.telemetry);
         }
 
         drawOverlay({
           canvas,
-          box: prediction.telemetry?.faceFound ? prediction.telemetry.faceBox : faceResult.box,
+          box: faceResult.box,
           status: finalStatus,
           confidence: Math.max(effectiveMask, effectiveNoMask),
           mirrored: false,
@@ -424,7 +376,7 @@ export function useDetector() {
         }));
       }
     },
-    [stopLiveDetection, loadModelEngine, threshold, showHud, detectionMode]
+    [stopLiveDetection, threshold, showHud, detectionMode]
   );
 
   // Snapshot functionality
@@ -503,18 +455,12 @@ export function useDetector() {
   const resetToIdle = useCallback(() => {
     stopLiveDetection();
     camera.clearError();
-    setSampleImageSrc(null);
-    setTelemetry(null);
-    setRawMaskScore(0);
-    setRawNoMaskScore(0);
-    setConfidence(0);
-    setStatus('NO_FACE');
     setDetectorState('idle');
   }, [stopLiveDetection, camera]);
 
-  // Run animation frame loop when live stream is running
+  // Run animation frame loop when state is running
   useEffect(() => {
-    if (detectorState === 'running' && !sampleImageSrc) {
+    if (detectorState === 'running') {
       animFrameIdRef.current = requestAnimationFrame(processFrame);
     }
     return () => {
@@ -523,7 +469,7 @@ export function useDetector() {
         animFrameIdRef.current = null;
       }
     };
-  }, [detectorState, sampleImageSrc, processFrame]);
+  }, [detectorState, processFrame]);
 
   // Visibility change listener: pause processing when tab is hidden
   useEffect(() => {
@@ -533,14 +479,14 @@ export function useDetector() {
           cancelAnimationFrame(animFrameIdRef.current);
           animFrameIdRef.current = null;
         }
-      } else if (!document.hidden && detectorState === 'running' && !sampleImageSrc) {
+      } else if (!document.hidden && detectorState === 'running') {
         animFrameIdRef.current = requestAnimationFrame(processFrame);
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [detectorState, sampleImageSrc, processFrame]);
+  }, [detectorState, processFrame]);
 
   // Clean disposal on unmount
   useEffect(() => {
@@ -576,9 +522,6 @@ export function useDetector() {
     telemetry,
     detectionMode,
     setDetectionMode,
-    modelStatus,
-    modelProgress,
-    retryLoadModel: loadModelEngine,
     startLiveDetection,
     stopLiveDetection,
     startSimulatedLiveDemo,

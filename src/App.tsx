@@ -1,14 +1,24 @@
 import React, { useState } from 'react';
 import { Nav } from './components/Nav';
 import { Hero } from './components/Hero';
+import { Overview } from './components/Overview';
+import { ProblemScoping } from './components/ProblemScoping';
+import { Empathy } from './components/Empathy';
+import { Solution } from './components/Solution';
+import { DataAcquisition } from './components/DataAcquisition';
+import { DataExploration } from './components/DataExploration';
+import { AiModelling } from './components/AiModelling';
+import { ModelEvaluation } from './components/ModelEvaluation';
 import { Detector } from './components/Detector';
-import { Features } from './components/Features';
-import { HowItWorks } from './components/HowItWorks';
-import { TechStack } from './components/TechStack';
-import { AboutCapstone } from './components/AboutCapstone';
+import { AiEthicsSdg } from './components/AiEthicsSdg';
+import { Testing } from './components/Testing';
+import { Team } from './components/Team';
+import { Timeline } from './components/Timeline';
+import { DocumentationVideo } from './components/DocumentationVideo';
 import { Footer } from './components/Footer';
 import { LogbookModal } from './components/LogbookModal';
 import { GlossaryModal } from './components/GlossaryModal';
+import { AmbientGlow } from './components/AmbientGlow';
 
 export const App: React.FC = () => {
   const [currentLang, setCurrentLang] = useState<'en' | 'gu'>('en');
@@ -27,40 +37,76 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-brand-bg text-brand-text">
-      {/* 1. Sticky Navigation */}
-      <Nav currentLang={currentLang} onToggleLang={toggleLanguage} />
+    <div className="min-h-screen flex flex-col bg-brand-bg text-brand-text selection:bg-brand-primary selection:text-black relative overflow-x-hidden">
+      {/* Dynamic Cursor Spotlight & Ambient Drifting Orbs */}
+      <AmbientGlow />
 
-      {/* Main Content */}
+      {/* Sticky Navigation */}
+      <Nav
+        currentLang={currentLang}
+        onToggleLang={toggleLanguage}
+        onOpenLogbook={() => setShowLogbookModal(true)}
+        onOpenGlossary={() => setShowGlossaryModal(true)}
+      />
+
+      {/* Main Content Landmark */}
       <main id="main-content" className="flex-1">
-        {/* 2. Compact Hero */}
+        {/* 00. Hero / Home */}
         <Hero
           currentLang={currentLang}
-          onStartDetection={() => scrollTo('detect')}
-          onLearnMore={() => scrollTo('how-it-works')}
+          onDemoClick={() => scrollTo('demo')}
+          onExploreClick={() => scrollTo('overview')}
+          onOpenLogbook={() => setShowLogbookModal(true)}
         />
 
-        {/* 3. Main Detection Tool (Directly After Hero) */}
+        {/* 01. Academic Overview & Objectives */}
+        <Overview />
+
+        {/* 02. Problem Scoping & 4Ws Canvas */}
+        <ProblemScoping />
+
+        {/* 03. User Empathy & Stakeholder Map */}
+        <Empathy />
+
+        {/* 04. Brainstorming & Selection */}
+        <Solution />
+
+        {/* 05. Data Acquisition & Sourcing */}
+        <DataAcquisition />
+
+        {/* 06. Data Exploration Laboratory */}
+        <DataExploration />
+
+        {/* 07. AI Modelling & Neural Architecture */}
+        <AiModelling />
+
+        {/* 08. Model Evaluation & Confusion Matrix */}
+        <ModelEvaluation />
+
+        {/* 09. Live In-Browser AI Demo */}
         <Detector />
 
-        {/* 4. Core Features & Benefits */}
-        <Features />
+        {/* 10. AI Ethics & UN SDGs */}
+        <AiEthicsSdg />
 
-        {/* 5. How It Works (4-Step Stepper) */}
-        <HowItWorks />
+        {/* 11. Testing & Stakeholder Feedback */}
+        <Testing />
 
-        {/* 6. Technology Stack & Model Behavior */}
-        <TechStack />
+        {/* 12. The Capstone Team & Mentorship */}
+        <Team />
 
-        {/* 7. About / CBSE Capstone & Condensed Logbook Accordions */}
-        <AboutCapstone
-          onOpenLogbook={() => setShowLogbookModal(true)}
-          onOpenGlossary={() => setShowGlossaryModal(true)}
-        />
+        {/* 13. Timeline & Milestones */}
+        <Timeline />
+
+        {/* 14. Documentation & Video Pitch */}
+        <DocumentationVideo onOpenLogbook={() => setShowLogbookModal(true)} />
       </main>
 
-      {/* 8. Footer */}
-      <Footer onOpenLogbook={() => setShowLogbookModal(true)} />
+      {/* Footer */}
+      <Footer
+        onOpenLogbook={() => setShowLogbookModal(true)}
+        onOpenGlossary={() => setShowGlossaryModal(true)}
+      />
 
       {/* Official CBSE Logbook Printable / PDF Modal */}
       <LogbookModal
@@ -68,7 +114,7 @@ export const App: React.FC = () => {
         onClose={() => setShowLogbookModal(false)}
       />
 
-      {/* Project AI Glossary Modal */}
+      {/* Project AI Glossary Modal for Evaluators */}
       <GlossaryModal
         isOpen={showGlossaryModal}
         onClose={() => setShowGlossaryModal(false)}
