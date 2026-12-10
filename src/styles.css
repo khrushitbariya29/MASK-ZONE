@@ -1,0 +1,287 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-2: #E8E8ED;
+  --surface-3: #D2D2D7;
+  --text: #1D1D1F;
+  --muted: #6E6E73;
+  --primary: #0071E3;
+  --primary-2: #2997FF;
+  --accent: #5E5CE6;
+  --safe: #30D158;
+  --danger: #FF453A;
+  --warn: #FF9F0A;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-subtle: rgba(0, 0, 0, 0.04);
+  --specular: rgba(255, 255, 255, 0.8);
+  --glow-primary: rgba(0, 113, 227, 0.18);
+  --glow-safe: rgba(48, 209, 88, 0.2);
+  --glow-danger: rgba(255, 69, 58, 0.2);
+}
+
+.dark {
+  --bg: #000000;
+  --surface: #101012;
+  --surface-2: #161619;
+  --surface-3: #222227;
+  --text: #F5F5F7;
+  --muted: #86868B;
+  --primary: #2997FF;
+  --primary-2: #64D2FF;
+  --accent: #BF5AF2;
+  --safe: #30D158;
+  --danger: #FF453A;
+  --warn: #FFD60A;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --specular: rgba(255, 255, 255, 0.15);
+  --glow-primary: rgba(41, 151, 255, 0.25);
+  --glow-safe: rgba(48, 209, 88, 0.25);
+  --glow-danger: rgba(255, 69, 58, 0.25);
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", 'Inter', system-ui, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1), color 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", 'Space Grotesk', sans-serif;
+  letter-spacing: -0.025em;
+}
+
+code, pre, .font-mono {
+  font-family: "SF Mono", "JetBrains Mono", monospace;
+}
+
+/* Apple Fluid Typography */
+.text-fluid-h1 {
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+
+.text-fluid-h2 {
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.text-fluid-body {
+  font-size: clamp(0.95rem, 1.25vw, 1.125rem);
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+
+/* Apple Metallic Gradient Text */
+.apple-text-gradient {
+  background: linear-gradient(180deg, #FFFFFF 0%, rgba(255, 255, 255, 0.72) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dark .apple-text-gradient {
+  background: linear-gradient(180deg, #FFFFFF 0%, #A1A1A6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Apple Pro Blue Gradient */
+.gradient-text, .apple-blue-gradient {
+  background: linear-gradient(135deg, #2997FF 0%, #64D2FF 60%, #BF5AF2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Apple Signature Bento Card & Glass Surface */
+.glass-card, .bento-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), 
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), 
+              border-color 0.35s ease,
+              background-color 0.35s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Top Specular Edge Highlight on Cards (Apple signature) */
+.glass-card::before, .bento-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--specular) 50%, transparent 100%);
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dark .glass-card, .dark .bento-card {
+  background: rgba(18, 18, 20, 0.78);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.glass-card:hover, .bento-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 50px -10px rgba(0, 0, 0, 0.4), 0 0 25px -5px var(--glow-primary);
+}
+
+/* Apple Pill Badges */
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.95rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", 'Inter', sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background-color: rgba(0, 113, 227, 0.08);
+  border: 1px solid rgba(0, 113, 227, 0.25);
+  color: var(--primary);
+  box-shadow: 0 2px 8px -2px rgba(0, 113, 227, 0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.dark .pill-badge {
+  background-color: rgba(41, 151, 255, 0.12);
+  border-color: rgba(41, 151, 255, 0.28);
+  color: #2997FF;
+  box-shadow: 0 0 20px -2px rgba(41, 151, 255, 0.25);
+}
+
+/* Apple Buttons */
+.btn-primary {
+  background: #FFFFFF;
+  color: #000000;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+  border-radius: 9999px;
+  padding: 0.75rem 1.5rem;
+  box-shadow: 0 4px 18px -2px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), 
+              box-shadow 0.25s ease, 
+              background-color 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.dark .btn-primary {
+  background: #FFFFFF;
+  color: #000000;
+}
+
+.btn-primary:hover {
+  transform: scale(1.03) translateY(-1px);
+  background-color: #E8E8ED;
+  box-shadow: 0 8px 28px -2px rgba(255, 255, 255, 0.5);
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+}
+
+.btn-secondary {
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  font-weight: 500;
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+  border-radius: 9999px;
+  padding: 0.75rem 1.5rem;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), 
+              background-color 0.2s ease, 
+              border-color 0.2s ease;
+}
+
+.btn-secondary:hover {
+  transform: scale(1.02) translateY(-1px);
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.btn-secondary:active {
+  transform: scale(0.97);
+}
+
+/* Focus styles for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Subtle Apple Atmospheric Background */
+.bg-mesh {
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(41, 151, 255, 0.08) 0%, transparent 60%),
+    radial-gradient(circle at 10% 40%, rgba(94, 92, 230, 0.05) 0%, transparent 50%),
+    radial-gradient(circle at 90% 70%, rgba(48, 209, 88, 0.04) 0%, transparent 50%);
+}
+
+.dark .bg-mesh {
+  background-image: 
+    radial-gradient(circle at 50% 0%, rgba(41, 151, 255, 0.12) 0%, transparent 55%),
+    radial-gradient(circle at 15% 45%, rgba(94, 92, 230, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 85% 65%, rgba(48, 209, 88, 0.06) 0%, transparent 50%);
+}
+
+/* Scanning line animation */
+@keyframes scanSweep {
+  0% {
+    top: 8%;
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    top: 92%;
+    opacity: 0.2;
+  }
+}
+
+.animate-scan {
+  animation: scanSweep 3s ease-in-out infinite alternate;
+}
+
+/* Reduced Motion Mode */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-scan {
+    animation: none !important;
+  }
+}
