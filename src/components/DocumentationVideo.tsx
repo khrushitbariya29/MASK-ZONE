@@ -99,7 +99,7 @@ export const DocumentationVideo: React.FC<DocumentationVideoProps> = ({ onOpenLo
               <button
                 type="button"
                 onClick={onOpenLogbook}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-brand-primary text-black font-heading font-bold text-xs sm:text-sm hover:brightness-110 transition-all cursor-pointer shadow-mibi-sm"
+                className="btn-primary flex-1 text-xs sm:text-sm"
               >
                 <FileText className="w-4 h-4" />
                 <span>Open Full Interactive Logbook</span>
@@ -146,10 +146,10 @@ export const DocumentationVideo: React.FC<DocumentationVideoProps> = ({ onOpenLo
                 <button
                   type="button"
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="relative z-20 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-brand-primary text-black flex items-center justify-center shadow-2xl transition-transform group-hover:scale-110 cursor-pointer"
+                  className="relative z-20 w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-brand-primary text-white flex items-center justify-center shadow-apple-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
                   aria-label="Play video presentation"
                 >
-                  <Play className="w-7 h-7 fill-black ml-1" />
+                  <Play className="w-7 h-7 fill-white ml-1" />
                 </button>
 
                 {/* Overlay Video Meta */}

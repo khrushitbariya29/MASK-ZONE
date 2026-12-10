@@ -97,14 +97,14 @@ export const PlaceholderBlock: React.FC<PlaceholderBlockProps> = ({
             <button
               type="button"
               onClick={() => setIsEditing(false)}
-              className="px-3 py-1 text-xs text-brand-muted hover:text-brand-text cursor-pointer"
+              className="btn-secondary !min-h-[36px] !px-3 !py-1 text-xs"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-3 py-1 text-xs font-semibold rounded-lg bg-brand-primary text-black cursor-pointer"
+              className="btn-primary !min-h-[36px] !px-3.5 !py-1 text-xs"
             >
               Done
             </button>

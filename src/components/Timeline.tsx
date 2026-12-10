@@ -49,12 +49,12 @@ export const Timeline: React.FC = () => {
                     isEven ? 'sm:flex-row-reverse' : ''
                   }`}
                 >
-                  {/* Phase Node Dot with Pulse */}
+                  {/* Phase Node Dot */}
                   <div
                     className={`absolute left-6 sm:left-1/2 -translate-x-1/2 z-10 w-9 h-9 rounded-full flex items-center justify-center font-mono text-xs font-bold transition-all duration-300 ${
                       isFinal
-                        ? 'bg-brand-safe text-white shadow-glow-safe ring-4 ring-brand-safe/20'
-                        : 'bg-brand-surface border-2 border-brand-primary text-brand-primary shadow-glow-teal'
+                        ? 'bg-brand-safe text-white shadow-apple-sm ring-4 ring-brand-safe/20'
+                        : 'bg-brand-surface border-2 border-brand-primary text-brand-primary shadow-apple-sm'
                     }`}
                   >
                     {isFinal ? <Flag className="w-4 h-4" /> : `0${phase.id}`}
@@ -63,15 +63,24 @@ export const Timeline: React.FC = () => {
                   {/* Phase Card with Directional Slide In */}
                   <div className={`w-full sm:w-[calc(50%-2rem)] pl-14 sm:pl-0 ${isEven ? 'sm:pr-4' : 'sm:pl-4'}`}>
                     <motion.div
-                      initial={{ opacity: 0, x: isEven ? 25 : -25 }}
+                      initial={{ opacity: 0, x: isEven ? 20 : -20 }}
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                      whileHover={{ y: -4, scale: 1.015 }}
+                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ y: -3 }}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
                       onClick={() => setExpandedPhaseId(isExpanded ? null : phase.id)}
-                      className={`bento-card p-6 border transition-all cursor-pointer shadow-mibi-sm ${
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setExpandedPhaseId(isExpanded ? null : phase.id);
+                        }
+                      }}
+                      className={`bento-card p-6 border transition-all cursor-pointer shadow-apple-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
                         isFinal
-                          ? 'border-brand-safe/50 bg-gradient-to-br from-brand-surface to-brand-safe/10 shadow-glow-safe'
+                          ? 'border-brand-safe/50 bg-gradient-to-br from-brand-surface to-brand-safe/10'
                           : 'border-brand-border hover:border-brand-primary/40'
                       }`}
                     >

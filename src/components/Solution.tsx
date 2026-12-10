@@ -117,7 +117,7 @@ export const Solution: React.FC = () => {
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="font-mono text-xs font-bold text-brand-muted">Idea 0{idea.id}</span>
                     {isChosenInDoc && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-brand-primary text-black shadow-sm">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-brand-primary text-white shadow-apple-sm">
                         <Check className="w-2.5 h-2.5 stroke-[3]" />
                         CHOSEN
                       </span>

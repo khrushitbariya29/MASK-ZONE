@@ -41,18 +41,21 @@ export const Team: React.FC = () => {
         {/* Horizontal Flexbox: Photo on LEFT, Name & Info on RIGHT */}
         <div className="flex items-center gap-4 sm:gap-5">
           {/* Member Photo Thumbnail: 4:5 Portrait Aspect Ratio */}
-          <div
-            onClick={() => member.image && setSelectedPhoto(member)}
-            className="relative w-[80px] h-[100px] sm:w-[90px] sm:h-[112px] shrink-0 rounded-2xl overflow-hidden shadow-sm border border-brand-border/80 bg-brand-surface-2 group-hover:border-brand-primary/60 transition-all cursor-pointer group/photo"
-            title={`Click to view HD portrait of ${member.name}`}
-          >
-            {member.image ? (
+          {member.image ? (
+            <button
+              type="button"
+              onClick={() => setSelectedPhoto(member)}
+              className="relative w-[80px] h-[100px] sm:w-[90px] sm:h-[112px] shrink-0 rounded-2xl overflow-hidden shadow-sm border border-brand-border/80 bg-brand-surface-2 group-hover:border-brand-primary/60 transition-all cursor-pointer group/photo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+              title={`View HD portrait of ${member.name}`}
+              aria-label={`View portrait of ${member.name}`}
+            >
               <img
                 src={member.image}
                 alt={member.name}
-                loading="eager"
+                width={90}
+                height={112}
+                loading="lazy"
                 className="w-full h-full object-cover object-center transform transition-transform duration-300 ease-out group-hover/photo:scale-105 motion-reduce:transform-none"
-                style={{ imageRendering: 'auto' }}
                 onError={(e) => {
                   const target = e.currentTarget;
                   target.style.display = 'none';
@@ -60,22 +63,26 @@ export const Team: React.FC = () => {
                   if (fallback) fallback.style.display = 'flex';
                 }}
               />
-            ) : null}
-            {/* Hover Zoom Icon Badge */}
-            {member.image && (
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/photo:opacity-100 transition-opacity flex items-center justify-center text-white">
-                <ZoomIn className="w-5 h-5 text-brand-primary drop-shadow" />
+              {/* Hover Zoom Icon Badge */}
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover/photo:opacity-100 transition-opacity flex items-center justify-center text-white pointer-events-none">
+                <ZoomIn className="w-5 h-5 text-white drop-shadow" />
               </div>
-            )}
-            <div
-              className={`w-full h-full bg-gradient-to-tr ${gradient} flex items-center justify-center text-white font-heading font-bold text-lg sm:text-xl ${
-                member.image ? 'hidden' : 'flex'
-              }`}
-              aria-hidden={member.image ? 'true' : 'false'}
-            >
-              {member.initials}
+              <div
+                className={`w-full h-full bg-gradient-to-tr ${gradient} hidden items-center justify-center text-white font-heading font-bold text-lg sm:text-xl`}
+                aria-hidden="true"
+              >
+                {member.initials}
+              </div>
+            </button>
+          ) : (
+            <div className="relative w-[80px] h-[100px] sm:w-[90px] sm:h-[112px] shrink-0 rounded-2xl overflow-hidden shadow-sm border border-brand-border/80 bg-brand-surface-2">
+              <div
+                className={`w-full h-full bg-gradient-to-tr ${gradient} flex items-center justify-center text-white font-heading font-bold text-lg sm:text-xl`}
+              >
+                {member.initials}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Member Info: Vertically Centered on Right */}
           <div className="flex-1 min-w-0 flex flex-col justify-center">
@@ -101,7 +108,7 @@ export const Team: React.FC = () => {
               <button
                 type="button"
                 onClick={() => toggleExpand(member.name)}
-                className="inline-flex items-center gap-1.5 text-xs font-mono text-brand-muted hover:text-brand-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-primary rounded"
+                className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-mono text-brand-muted hover:text-brand-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg"
                 aria-expanded={isExpanded}
                 aria-label={`${isExpanded ? 'Hide' : 'View'} role duties for ${member.name}`}
               >
@@ -242,7 +249,7 @@ export const Team: React.FC = () => {
             whileTap={{ scale: 0.98 }}
             type="button"
             onClick={() => setShowCertificate(true)}
-            className="px-5 py-3 rounded-2xl border border-brand-primary/40 bg-brand-surface hover:bg-brand-surface-2 text-brand-primary text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer shadow-mibi-sm"
+            className="btn-secondary text-xs sm:text-sm font-semibold border-brand-primary/40 text-brand-primary"
           >
             <Award className="w-4 h-4" />
             <span>View CBSE Completion Certificate</span>
@@ -289,7 +296,7 @@ export const Team: React.FC = () => {
           maxWidth="max-w-3xl"
         >
           <div className="p-5 sm:p-7 rounded-2xl bg-gradient-to-b from-brand-surface to-brand-surface-2 border-2 border-brand-primary/30 relative text-center space-y-6">
-            <div className="w-16 h-16 rounded-full bg-brand-primary/10 border border-brand-primary/40 flex items-center justify-center mx-auto text-brand-primary shadow-glow-teal">
+            <div className="w-16 h-16 rounded-full bg-brand-primary/10 border border-brand-primary/40 flex items-center justify-center mx-auto text-brand-primary shadow-apple-sm">
               <Award className="w-8 h-8" />
             </div>
 
@@ -366,10 +373,12 @@ export const Team: React.FC = () => {
           maxWidth="max-w-md"
         >
           <div className="p-5 sm:p-6 text-center space-y-4">
-            <div className="relative mx-auto w-64 h-80 rounded-2xl overflow-hidden border-2 border-brand-primary/40 shadow-2xl bg-brand-surface-2">
+            <div className="relative mx-auto w-64 h-80 rounded-2xl overflow-hidden border-2 border-brand-primary/40 shadow-apple-lg bg-brand-surface-2">
               <img
                 src={selectedPhoto.image}
                 alt={selectedPhoto.name}
+                width={256}
+                height={320}
                 className="w-full h-full object-cover object-center"
               />
             </div>

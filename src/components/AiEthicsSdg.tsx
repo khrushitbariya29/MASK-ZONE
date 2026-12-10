@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ShieldCheck, HeartHandshake, Globe2, Lock, Eye, Minimize2, Scale, ChevronRight, X } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ShieldCheck, HeartHandshake, Globe2, Lock, Eye, Minimize2, Scale, ChevronRight } from 'lucide-react';
 import { PROJECT_DATA } from '../content/projectData';
+import { Modal } from './Modal';
 
 export const AiEthicsSdg: React.FC = () => {
   const { sdgDetails } = PROJECT_DATA;
@@ -178,56 +179,41 @@ export const AiEthicsSdg: React.FC = () => {
         </div>
 
         {/* Modal for Deeper Pillar Inspection */}
-        <AnimatePresence>
-          {selectedPillar && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bento-card p-6 sm:p-7 border border-brand-primary/50 bg-brand-surface max-w-lg w-full shadow-2xl relative"
-              >
+        {selectedPillar && (
+          <Modal
+            isOpen={!!selectedPillar}
+            onClose={() => setSelectedPillar(null)}
+            title={selectedPillar.title}
+            maxWidth="max-w-lg"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 rounded-xl bg-brand-primary/10 border border-brand-primary/20">
+                  {selectedPillar.icon}
+                </div>
+                <span className="font-mono text-xs text-brand-primary font-bold uppercase tracking-wider">
+                  ETHICS GOVERNANCE PROTOCOL
+                </span>
+              </div>
+
+              <div className="space-y-3.5 text-xs sm:text-sm text-brand-muted leading-relaxed font-sans">
+                <p className="text-brand-text font-medium">{selectedPillar.summary}</p>
+                <p>{selectedPillar.detail}</p>
+              </div>
+
+              <div className="pt-4 border-t border-[var(--border)] flex items-center justify-between gap-4">
+                <span className="font-mono text-xs text-brand-safe">Status: Strictly Enforced</span>
                 <button
                   type="button"
                   onClick={() => setSelectedPillar(null)}
-                  className="absolute top-4 right-4 p-1.5 rounded-lg bg-brand-surface-2 text-brand-muted hover:text-white"
+                  className="btn-primary text-xs"
                 >
-                  <X className="w-4 h-4" />
+                  Done
                 </button>
-
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="p-2.5 rounded-xl bg-brand-primary/10 border border-brand-primary/20">
-                    {selectedPillar.icon}
-                  </div>
-                  <div>
-                    <span className="font-mono text-xs text-brand-primary font-bold uppercase tracking-wider block">
-                      ETHICS GOVERNANCE PROTOCOL
-                    </span>
-                    <h3 className="font-heading font-bold text-lg text-brand-text">
-                      {selectedPillar.title}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="space-y-3.5 text-xs sm:text-sm text-brand-muted leading-relaxed font-sans">
-                  <p className="text-brand-text font-medium">{selectedPillar.summary}</p>
-                  <p>{selectedPillar.detail}</p>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-brand-border flex items-center justify-between">
-                  <span className="font-mono text-xs text-brand-safe">Status: Strictly Enforced</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedPillar(null)}
-                    className="px-4 py-1.5 rounded-xl bg-brand-primary text-black font-heading font-bold text-xs"
-                  >
-                    Done
-                  </button>
-                </div>
-              </motion.div>
+              </div>
             </div>
-          )}
-        </AnimatePresence>
+          </Modal>
+        )}
 
       </div>
     </section>

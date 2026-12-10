@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Printer, X, Award, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { PROJECT_DATA } from '../content/projectData';
 
@@ -8,6 +8,47 @@ interface LogbookModalProps {
 }
 
 export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) => {
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+
+    setTimeout(() => modalRef.current?.focus(), 40);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = Array.from(
+          modalRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = '';
+      prevFocus?.focus();
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -15,16 +56,28 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) =
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static">
-      <div className="relative w-full max-w-4xl bg-brand-surface border border-brand-border rounded-3xl shadow-2xl overflow-hidden print:border-none print:shadow-none print:max-w-none print:w-full print:bg-white print:text-black">
+    <div
+      className="fixed inset-0 z-[100] overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 print:p-0 print:bg-white print:static"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="logbook-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="relative w-full max-w-4xl glass-strong rounded-[28px] overflow-hidden outline-none print:border-none print:shadow-none print:max-w-none print:w-full print:bg-white print:text-black"
+      >
         {/* Action Header (Hidden in Print) */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-brand-border bg-brand-surface-2/60 print:hidden">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-brand-primary/10 border border-brand-primary/30 text-brand-primary">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-6 border-b border-[var(--border)] print:hidden">
+          <div className="flex items-center gap-3">
+            <span className="p-2.5 rounded-2xl bg-brand-primary/10 border border-brand-primary/30 text-brand-primary">
               <Award className="w-5 h-5" />
             </span>
             <div>
-              <h3 className="font-heading font-bold text-base sm:text-lg text-brand-text">
+              <h3 id="logbook-modal-title" className="font-heading font-bold text-base sm:text-lg text-brand-text">
                 Official AI Capstone Project Logbook
               </h3>
               <p className="text-xs font-mono text-brand-muted">
@@ -37,7 +90,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) =
             <button
               type="button"
               onClick={handlePrint}
-              className="px-4 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1.5 shadow-glow-teal cursor-pointer"
+              className="btn-primary text-xs"
             >
               <Printer className="w-4 h-4" />
               <span>Print / Save as PDF</span>
@@ -45,7 +98,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) =
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl border border-brand-border text-brand-muted hover:text-brand-text hover:bg-brand-surface transition-colors cursor-pointer"
+              className="btn-icon"
               aria-label="Close logbook"
             >
               <X className="w-5 h-5" />
@@ -54,15 +107,15 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) =
         </div>
 
         {/* Printable Document Body */}
-        <div className="p-6 sm:p-10 space-y-8 max-h-[82vh] overflow-y-auto print:max-h-none print:overflow-visible text-sm text-brand-text print:text-black">
+        <div className="p-6 sm:p-10 space-y-8 max-h-[82dvh] overflow-y-auto print:max-h-none print:overflow-visible text-sm text-brand-text print:text-black">
           {/* Cover Page Header */}
           <div className="text-center pb-8 border-b-2 border-brand-primary/40 space-y-3">
             <div className="inline-block px-3 py-1 rounded-full text-xs font-mono font-bold bg-brand-primary/15 text-brand-primary border border-brand-primary/40 mb-2">
               {PROJECT_DATA.coverBadge}
             </div>
-            <h1 className="text-2xl sm:text-4xl font-heading font-extrabold tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-heading font-extrabold tracking-tight">
               {PROJECT_DATA.title}
-            </h1>
+            </h2>
             <p className="text-base text-brand-muted font-serif italic max-w-xl mx-auto print:text-gray-700">
               "{PROJECT_DATA.heroSubtitle}"
             </p>

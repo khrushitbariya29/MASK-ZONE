@@ -1,33 +1,54 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
-    <title>Mask Zone AI | Face Mask Detection System</title>
-    <meta name="description" content="Mask Zone AI · Project Logbook & Live In-Browser Face Mask Detection System by Class XII A, Galaxy English Medium School, Fudam, Diu (CBSE, New Delhi, 2026-2027)." />
-    <meta name="keywords" content="Mask Zone, Mask Zone AI, Face Mask Detection, AI Capstone, CBSE Class XII, TensorFlow.js, Galaxy English Medium School, Computer Vision, Health Tech" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Mask Zone AI — In-Browser Face Mask Detection</title>
+    <meta name="description" content="Mask Zone AI — Real-time, 100% on-device face mask detection from uploaded images and live camera, plus CBSE Class XII AI Capstone Project Logbook (Galaxy English Medium School, Diu)." />
+    <meta name="keywords" content="Mask Zone, Mask Zone AI, Face Mask Detection, TensorFlow.js, Computer Vision, CBSE Class XII AI Capstone, Galaxy English Medium School" />
     <meta name="author" content="Class XII A, Galaxy English Medium School" />
-    <meta name="theme-color" content="#070B14" />
+    <meta name="theme-color" content="#F5F7FA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0F14" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://mask-zone-ai.netlify.app/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Open Graph / Facebook -->
+    <!-- Prevent flash of wrong theme before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('fmd_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'light');
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = theme;
+          root.classList.add('theme-preload');
+          if (theme === 'dark') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Open Graph / Social -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://facemaskdetection.school.edu/" />
-    <meta property="og:title" content="Mask Zone AI | Face Mask Detection System" />
-    <meta property="og:description" content="Live on-device face mask detection and AI Capstone Logbook. 100% in-browser, no video leaves your device." />
+    <meta property="og:url" content="https://mask-zone-ai.netlify.app/" />
+    <meta property="og:title" content="Mask Zone AI — In-Browser Face Mask Detection" />
+    <meta property="og:description" content="Real-time on-device face mask detection and CBSE Class XII AI Capstone Logbook. 100% in-browser, zero video uploaded." />
     <meta property="og:image" content="/favicon.svg" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Mask Zone AI | Face Mask Detection System" />
-    <meta name="twitter:description" content="Live on-device face mask detection and AI Capstone Logbook by Galaxy English Medium School." />
+    <meta name="twitter:title" content="Mask Zone AI — In-Browser Face Mask Detection" />
+    <meta name="twitter:description" content="Real-time on-device face mask detection from uploaded photos and live webcam." />
     <meta name="twitter:image" content="/favicon.svg" />
 
-    <!-- Google Fonts Preconnect and Links -->
+    <!-- Inter Font (swap display) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <!-- JSON-LD Structured Data -->
     <script type="application/ld+json">
@@ -45,33 +66,30 @@
             }
           },
           {
-            "@type": "CreativeWork",
-            "name": "Face Mask Detection System",
-            "headline": "AI Project Logbook & Real-Time Mask Detection Model",
-            "description": "A student AI capstone project delivering an automated face mask detection solution for campus safety.",
-            "author": [
-              {"@type": "Person", "name": "Bariya Khrushit Rajesh"},
-              {"@type": "Person", "name": "Jaimik Vimal Bamaniya"},
-              {"@type": "Person", "name": "Prince Rahul Solanki"},
-              {"@type": "Person", "name": "Solanki Rutvik Anilkumar"},
-              {"@type": "Person", "name": "Manthan Nitinkumar Siddhpura"}
-            ],
-            "educationalLevel": "Class XII A",
-            "provider": {
-              "@type": "School",
-              "name": "Galaxy English Medium School, Fudam, Diu"
-            },
-            "datePublished": "2026-10-25"
+            "@type": "WebApplication",
+            "name": "Mask Zone AI",
+            "url": "https://mask-zone-ai.netlify.app/",
+            "applicationCategory": "UtilityApplication",
+            "operatingSystem": "Any",
+            "description": "100% in-browser face mask detection tool and CBSE Class XII AI Capstone Project."
           }
         ]
       }
     </script>
   </head>
-  <body class="bg-brand-bg text-brand-text font-sans antialiased selection:bg-brand-primary selection:text-black min-h-screen">
-    <!-- Skip to content link for accessibility -->
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-brand-primary focus:text-black focus:font-semibold focus:rounded-md focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white">
+  <body class="min-h-screen antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:font-semibold focus:shadow-lg"
+      style="background: var(--accent); color: #FFFFFF;"
+    >
       Skip to content
     </a>
+    <noscript>
+      <div style="padding:16px;text-align:center;background:#161820;color:#F5F5F7;font-family:Inter,sans-serif;">
+        JavaScript is required to run on-device face mask detection inside Mask Zone AI.
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

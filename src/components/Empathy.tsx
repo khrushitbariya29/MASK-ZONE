@@ -111,7 +111,7 @@ export const Empathy: React.FC = () => {
                 onFocus={() => setActiveQuadrant(quad.id)}
                 onBlur={() => setActiveQuadrant(null)}
                 className={`bento-card p-6 sm:p-7 border ${quad.borderColor} bg-gradient-to-br ${quad.bgColor} transition-all duration-300 relative overflow-hidden focus-visible:ring-2 focus-visible:ring-brand-primary cursor-default ${
-                  isHovered ? 'shadow-mibi-md' : 'shadow-mibi-sm'
+                  isHovered ? 'shadow-apple-md' : 'shadow-apple-sm'
                 }`}
               >
                 <div className="flex items-center justify-between mb-4">
@@ -140,8 +140,8 @@ export const Empathy: React.FC = () => {
                     {quad.feelings.map((feeling, idx) => (
                       <motion.span
                         key={idx}
-                        whileHover={{ scale: 1.1, y: -1 }}
-                        className="px-3 py-1 rounded-full text-xs font-mono font-medium bg-brand-surface border border-rose-500/30 text-rose-300 shadow-sm transition-colors cursor-default"
+                        whileHover={{ scale: 1.05, y: -1 }}
+                        className="px-3 py-1 rounded-full text-xs font-mono font-medium bg-brand-surface border border-rose-500/30 text-rose-600 dark:text-rose-300 shadow-sm transition-colors cursor-default"
                       >
                         {feeling}
                       </motion.span>

@@ -204,24 +204,26 @@ Evaluated locally on client prototype.`;
             <form onSubmit={handleSubmitFeedback} className="space-y-4">
               {/* Star Rating: Accuracy */}
               <div>
-                <label className="block text-xs font-mono text-brand-muted uppercase mb-2">
+                <span id="rating-accuracy-label" className="block text-xs font-mono text-brand-muted uppercase mb-2">
                   1. How accurate were the model responses?
-                </label>
-                <div className="flex items-center gap-2">
+                </span>
+                <div className="flex items-center flex-wrap gap-1" role="radiogroup" aria-labelledby="rating-accuracy-label">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <motion.button
-                      whileHover={{ scale: 1.25 }}
-                      whileTap={{ scale: 0.9 }}
+                      whileHover={{ scale: 1.15 }}
+                      whileTap={{ scale: 0.92 }}
                       key={star}
                       type="button"
+                      role="radio"
+                      aria-checked={accuracyRating === star}
                       onClick={() => setAccuracyRating(star)}
-                      className="p-1 text-brand-muted hover:text-amber-400 transition-colors cursor-pointer"
-                      aria-label={`Rate ${star} stars`}
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl text-brand-muted hover:text-amber-500 transition-colors cursor-pointer"
+                      aria-label={`Rate ${star} out of 5 stars for accuracy`}
                     >
                       <Star
                         className={`w-6 h-6 ${
                           star <= accuracyRating
-                            ? 'text-amber-400 fill-amber-400'
+                            ? 'text-amber-500 fill-amber-500'
                             : 'text-brand-border'
                         }`}
                       />
@@ -235,24 +237,26 @@ Evaluated locally on client prototype.`;
 
               {/* Star Rating: Ease of Use */}
               <div>
-                <label className="block text-xs font-mono text-brand-muted uppercase mb-2">
+                <span id="rating-ease-label" className="block text-xs font-mono text-brand-muted uppercase mb-2">
                   2. How would you rate the ease of using the model?
-                </label>
-                <div className="flex items-center gap-2">
+                </span>
+                <div className="flex items-center flex-wrap gap-1" role="radiogroup" aria-labelledby="rating-ease-label">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <motion.button
-                      whileHover={{ scale: 1.25 }}
-                      whileTap={{ scale: 0.9 }}
+                      whileHover={{ scale: 1.15 }}
+                      whileTap={{ scale: 0.92 }}
                       key={star}
                       type="button"
+                      role="radio"
+                      aria-checked={easeRating === star}
                       onClick={() => setEaseRating(star)}
-                      className="p-1 text-brand-muted hover:text-amber-400 transition-colors cursor-pointer"
-                      aria-label={`Rate ${star} stars`}
+                      className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl text-brand-muted hover:text-amber-500 transition-colors cursor-pointer"
+                      aria-label={`Rate ${star} out of 5 stars for ease of use`}
                     >
                       <Star
                         className={`w-6 h-6 ${
                           star <= easeRating
-                            ? 'text-amber-400 fill-amber-400'
+                            ? 'text-amber-500 fill-amber-500'
                             : 'text-brand-border'
                         }`}
                       />
@@ -306,13 +310,13 @@ Evaluated locally on client prototype.`;
                 Your ratings (Accuracy: {accuracyRating}/5, Ease: {easeRating}/5) were saved locally to your session memory.
               </p>
 
-              <div className="flex justify-center gap-3">
+              <div className="flex flex-wrap justify-center gap-3">
                 <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={handleCopyFeedback}
-                  className="px-4 py-2 rounded-xl btn-primary text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-mibi-sm"
+                  className="btn-primary text-xs"
                 >
                   {copiedFeedback ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedFeedback ? 'Copied to Clipboard' : 'Copy Feedback'}</span>
@@ -321,7 +325,7 @@ Evaluated locally on client prototype.`;
                 <button
                   type="button"
                   onClick={() => setIsSubmitted(false)}
-                  className="px-4 py-2 rounded-xl border border-brand-border text-xs text-brand-muted hover:text-brand-text cursor-pointer"
+                  className="btn-secondary text-xs"
                 >
                   Reset
                 </button>

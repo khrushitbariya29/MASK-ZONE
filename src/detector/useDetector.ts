@@ -106,9 +106,9 @@ export function useDetector() {
     }
   }, [soundEnabled]);
 
-  // Main processing loop
+  // Main processing loop (camera live feed only; static images are processed once)
   const processFrame = useCallback(async () => {
-    if (detectorState !== 'running' && detectorState !== 'paused') {
+    if ((detectorState !== 'running' && detectorState !== 'paused') || sampleImageSrc) {
       return;
     }
 
@@ -264,7 +264,7 @@ export function useDetector() {
     }
 
     animFrameIdRef.current = requestAnimationFrame(processFrame);
-  }, [detectorState, camera.videoRef, camera.isPaused, camera.facingMode, threshold, playStateChime, showHud, detectionMode]);
+  }, [detectorState, sampleImageSrc, camera.videoRef, camera.isCameraActive, camera.isPaused, camera.facingMode, isSimulated, threshold, playStateChime, showHud, detectionMode]);
 
   // Start live detection
   const startLiveDetection = useCallback(async () => {
@@ -455,12 +455,18 @@ export function useDetector() {
   const resetToIdle = useCallback(() => {
     stopLiveDetection();
     camera.clearError();
+    setSampleImageSrc(null);
+    setTelemetry(null);
+    setRawMaskScore(0);
+    setRawNoMaskScore(0);
+    setConfidence(0);
+    setStatus('NO_FACE');
     setDetectorState('idle');
   }, [stopLiveDetection, camera]);
 
-  // Run animation frame loop when state is running
+  // Run animation frame loop when live camera state is running
   useEffect(() => {
-    if (detectorState === 'running') {
+    if (detectorState === 'running' && !sampleImageSrc) {
       animFrameIdRef.current = requestAnimationFrame(processFrame);
     }
     return () => {
@@ -469,7 +475,7 @@ export function useDetector() {
         animFrameIdRef.current = null;
       }
     };
-  }, [detectorState, processFrame]);
+  }, [detectorState, sampleImageSrc, processFrame]);
 
   // Visibility change listener: pause processing when tab is hidden
   useEffect(() => {
@@ -479,14 +485,14 @@ export function useDetector() {
           cancelAnimationFrame(animFrameIdRef.current);
           animFrameIdRef.current = null;
         }
-      } else if (!document.hidden && detectorState === 'running') {
+      } else if (!document.hidden && detectorState === 'running' && !sampleImageSrc) {
         animFrameIdRef.current = requestAnimationFrame(processFrame);
       }
     };
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [detectorState, processFrame]);
+  }, [detectorState, sampleImageSrc, processFrame]);
 
   // Clean disposal on unmount
   useEffect(() => {

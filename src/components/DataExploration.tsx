@@ -94,13 +94,13 @@ export const DataExploration: React.FC = () => {
               </h3>
             </div>
 
-            <div className="inline-flex rounded-xl bg-brand-surface-2 p-1 border border-brand-border">
+            <div className="inline-flex flex-wrap rounded-2xl bg-[var(--surface-solid)] p-1 border border-[var(--border)]">
               <button
                 type="button"
                 onClick={() => setActiveTab('class')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                   activeTab === 'class'
-                    ? 'bg-brand-primary text-black font-bold shadow-sm'
+                    ? 'bg-brand-primary text-white shadow-apple-sm'
                     : 'text-brand-muted hover:text-brand-text'
                 }`}
               >
@@ -109,9 +109,9 @@ export const DataExploration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('lighting')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                   activeTab === 'lighting'
-                    ? 'bg-brand-primary text-black font-bold shadow-sm'
+                    ? 'bg-brand-primary text-white shadow-apple-sm'
                     : 'text-brand-muted hover:text-brand-text'
                 }`}
               >
@@ -120,9 +120,9 @@ export const DataExploration: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('material')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                   activeTab === 'material'
-                    ? 'bg-brand-primary text-black font-bold shadow-sm'
+                    ? 'bg-brand-primary text-white shadow-apple-sm'
                     : 'text-brand-muted hover:text-brand-text'
                 }`}
               >

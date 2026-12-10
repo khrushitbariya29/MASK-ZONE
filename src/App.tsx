@@ -59,7 +59,10 @@ export const App: React.FC = () => {
           onOpenLogbook={() => setShowLogbookModal(true)}
         />
 
-        {/* 01. Academic Overview & Objectives */}
+        {/* 01. Live In-Browser AI Detection Workspace (Primary Focus) */}
+        <Detector />
+
+        {/* 02. Academic Overview & Objectives */}
         <Overview />
 
         {/* 02. Problem Scoping & 4Ws Canvas */}
@@ -82,9 +85,6 @@ export const App: React.FC = () => {
 
         {/* 08. Model Evaluation & Confusion Matrix */}
         <ModelEvaluation />
-
-        {/* 09. Live In-Browser AI Demo */}
-        <Detector />
 
         {/* 10. AI Ethics & UN SDGs */}
         <AiEthicsSdg />

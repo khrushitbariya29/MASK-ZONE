@@ -17,21 +17,21 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
   };
 
   return (
-    <footer className="border-t border-brand-border bg-brand-surface py-12 md:py-16 text-brand-text">
+    <footer className="border-t border-[var(--border)] glass-subtle rounded-none py-12 md:py-16 text-brand-text">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start mb-10"
         >
           
           {/* Brand Info */}
           <div className="md:col-span-5 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-primary-2 flex items-center justify-center p-0.5 shadow-mibi-sm">
-                <ShieldCheck className="w-5 h-5 text-black" />
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-primary-2 flex items-center justify-center p-0.5 shadow-apple-sm">
+                <ShieldCheck className="w-5 h-5 text-white" />
               </div>
               <div className="flex items-center gap-2 font-heading font-bold text-xl text-brand-text">
                 <span>Mask Zone</span>
@@ -126,7 +126,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
                   <button
                     type="button"
                     onClick={onOpenLogbook}
-                    className="text-left text-brand-primary hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold"
+                    className="min-h-[44px] py-1 text-left text-brand-primary hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   >
                     <FileText className="w-3.5 h-3.5" />
                     <span>Official Capstone Logbook (PDF)</span>
@@ -138,7 +138,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
                   <button
                     type="button"
                     onClick={onOpenGlossary}
-                    className="text-left text-sky-400 hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold"
+                    className="min-h-[44px] py-1 text-left text-[var(--accent-2)] hover:underline transition-colors flex items-center gap-1.5 cursor-pointer font-semibold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>Project AI Glossary for Evaluators</span>
@@ -151,7 +151,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
         </motion.div>
 
         {/* Academic Credentials & Back to Top */}
-        <div className="border-t border-brand-border/60 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-brand-muted">
+        <div className="border-t border-[var(--border)] pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-brand-muted">
           <div>
             <span>CBSE Subject Code 843 · Session 2026–2027 · {PROJECT_DATA.school}</span>
           </div>
@@ -160,14 +160,14 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
             <button
               type="button"
               onClick={() => setShowPrivacyModal(true)}
-              className="hover:text-brand-text transition-colors cursor-pointer underline underline-offset-4"
+              className="min-h-[44px] px-2 hover:text-brand-text transition-colors cursor-pointer underline underline-offset-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               Privacy Declaration
             </button>
             <button
               type="button"
               onClick={scrollToTop}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-brand-border bg-brand-surface-2 text-brand-text hover:text-brand-primary hover:border-brand-primary/40 transition-colors cursor-pointer"
+              className="btn-secondary text-xs font-sans"
               aria-label="Back to top of page"
             >
               <ArrowUp className="w-3.5 h-3.5" />

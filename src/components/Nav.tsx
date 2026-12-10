@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { Menu, X, Camera, Languages, FileText, Sparkles, BookOpen } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
+import { Menu, X, Camera, Languages, FileText, BookOpen } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { useActiveSection } from '../hooks/useActiveSection';
 
@@ -11,49 +11,95 @@ interface NavProps {
   onOpenGlossary?: () => void;
 }
 
-export const Nav: React.FC<NavProps> = ({ currentLang, onToggleLang, onOpenLogbook, onOpenGlossary }) => {
+export const Nav: React.FC<NavProps> = ({
+  currentLang,
+  onToggleLang,
+  onOpenLogbook,
+  onOpenGlossary,
+}) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isHidden, setIsHidden] = useState(false);
 
-  // Framer Motion smooth top scroll progress bar (Apple Blue spring)
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 28,
-    restDelta: 0.001,
-  });
+  const lastScrollY = useRef(0);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const navLinks = [
-    { id: 'home', label: currentLang === 'gu' ? 'મુખ્ય પૃષ્ઠ' : 'Home' },
-    { id: 'overview', label: currentLang === 'gu' ? 'વિહંગાવલોકન' : 'Overview' },
-    { id: 'problem', label: currentLang === 'gu' ? 'સમસ્યા' : 'Problem' },
-    { id: 'solution', label: currentLang === 'gu' ? 'ઉકેલ' : 'Solution' },
-    { id: 'data-exploration', label: currentLang === 'gu' ? 'ડેટા લેબ' : 'Data Lab' },
-    { id: 'ai-modelling', label: currentLang === 'gu' ? 'મોડેલિંગ' : 'Modelling' },
-    { id: 'demo', label: currentLang === 'gu' ? 'લાઈવ ડેમો' : 'Live Demo' },
+    { id: 'home', label: currentLang === 'gu' ? 'મુખ્ય' : 'Home' },
+    { id: 'demo', label: currentLang === 'gu' ? 'ડિટેક્ટર' : 'Detector' },
+    { id: 'overview', label: currentLang === 'gu' ? 'વિગત' : 'Overview' },
+    { id: 'ai-modelling', label: currentLang === 'gu' ? 'મોડેલ' : 'Architecture' },
+    { id: 'testing', label: currentLang === 'gu' ? 'પરીક્ષણ' : 'Testing' },
     { id: 'team', label: currentLang === 'gu' ? 'ટીમ' : 'Team' },
-    { id: 'timeline', label: currentLang === 'gu' ? 'સમયરેખા' : 'Timeline' },
-    { id: 'documentation', label: currentLang === 'gu' ? 'દસ્તાવેજ' : 'Dossier' },
   ];
 
   const activeSection = useActiveSection(
     navLinks.map((l) => l.id),
-    140
+    150
   );
 
-  // Close mobile menu on Escape key
+  // Scroll behavior: gains shadow/glass polish after scrolling; hides on scroll down, shows on scroll up
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMobileMenuOpen(false);
+    const handleScroll = () => {
+      const currentY = window.scrollY;
+      setIsScrolled(currentY > 16);
+
+      if (isMobileMenuOpen || currentY < 96) {
+        setIsHidden(false);
+      } else if (currentY > lastScrollY.current + 10) {
+        setIsHidden(true);
+      } else if (currentY < lastScrollY.current - 10) {
+        setIsHidden(false);
+      }
+      lastScrollY.current = currentY;
     };
-    if (isMobileMenuOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = 'hidden';
-    } else {
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [isMobileMenuOpen]);
+
+  // Accessible mobile glass sheet focus trap + Esc handler
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
       document.body.style.overflow = '';
+      return;
     }
+
+    document.body.style.overflow = 'hidden';
+    const prevFocus = document.activeElement as HTMLElement | null;
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+        return;
+      }
+
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+      prevFocus?.focus();
     };
   }, [isMobileMenuOpen]);
 
@@ -67,32 +113,31 @@ export const Nav: React.FC<NavProps> = ({ currentLang, onToggleLang, onOpenLogbo
 
   return (
     <>
-      {/* Top Animated Scroll Progress Bar (Apple Spring-driven) */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-apple-blue via-apple-teal to-apple-indigo z-50 origin-left shadow-sm"
-        style={{ scaleX }}
-      />
-
-      {/* Floating Apple Glass Navigation */}
-      <motion.header
-        initial={{ y: -60, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-        className="fixed top-0 left-0 right-0 z-40 bg-surface/80 dark:bg-black/75 backdrop-blur-2xl border-b border-border/80 dark:border-white/[0.08] transition-all duration-300 shadow-[0_4px_30px_rgba(0,0,0,0.12)]"
+      <div
+        className={`fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 pt-3 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isHidden ? '-translate-y-full' : 'translate-y-0'
+        }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between">
-          {/* Logo brand mark */}
-          <button
-            type="button"
-            onClick={() => scrollTo('home')}
-            className="flex items-center gap-3 text-left focus-visible:ring-2 focus-visible:ring-apple-blue rounded-xl p-1 cursor-pointer transition-transform hover:scale-[1.02]"
+        <header
+          className={`max-w-7xl mx-auto rounded-full px-3 sm:px-5 h-16 flex items-center justify-between gap-2 transition-all duration-300 ${
+            isScrolled ? 'glass-strong shadow-mibi-md' : 'glass'
+          }`}
+        >
+          {/* Brand Logo */}
+          <a
+            href="#home"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollTo('home');
+            }}
+            className="inline-flex items-center gap-2.5 min-h-[44px] px-1.5 rounded-full text-brand-text hover:opacity-90 transition-opacity shrink-0"
           >
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-apple-blue via-blue-600 to-apple-indigo flex items-center justify-center p-0.5 shadow-apple-sm">
-              <svg viewBox="0 0 48 48" className="w-full h-full" fill="none">
+            <div className="w-8 h-8 rounded-full bg-brand-surface-2 border border-brand-border flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 48 48" className="w-5 h-5" fill="none" aria-hidden="true">
                 <path
                   d="M24 4L8 10V22C8 32 15 40.5 24 44C33 40.5 40 32 40 22V10L24 4Z"
-                  fill="#000000"
-                  stroke="#FFFFFF"
+                  fill="#0D0F14"
+                  stroke="#2997FF"
                   strokeWidth="2.5"
                 />
                 <circle cx="18" cy="18" r="2.2" fill="#2997FF" />
@@ -102,173 +147,165 @@ export const Nav: React.FC<NavProps> = ({ currentLang, onToggleLang, onOpenLogbo
                   fill="#2997FF"
                 />
               </svg>
-              {/* Micro Live Dot */}
-              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-apple-green border-2 border-black animate-pulse" />
             </div>
-            <div>
-              <div className="font-heading font-bold text-base sm:text-lg tracking-tight text-brand-text flex items-center gap-1.5">
-                Mask Zone <span className="text-[10px] px-2 py-0.5 rounded-full bg-apple-blue/10 text-apple-blue font-mono font-bold border border-apple-blue/30">AI</span>
-              </div>
-              <div className="text-[10px] sm:text-[11px] text-brand-muted hidden sm:block font-mono tracking-tight">
-                Galaxy English Medium School · Diu
-              </div>
-            </div>
-          </button>
+            <span className="font-bold text-sm sm:text-base tracking-tight whitespace-nowrap">
+              Mask Zone <span className="text-brand-primary">AI</span>
+            </span>
+          </a>
 
-          {/* Desktop Nav Items with Sliding layoutId Active Pill */}
-          <nav className="hidden lg:flex items-center gap-1 p-1 bg-white/[0.04] dark:bg-white/[0.05] border border-black/10 dark:border-white/[0.08] rounded-full shadow-inner relative backdrop-blur-xl" aria-label="Main Navigation">
+          {/* Desktop Links with Framer Motion Sliding Pill Indicator */}
+          <nav className="hidden lg:flex items-center gap-0.5 p-1 rounded-full glass-subtle" aria-label="Main Navigation">
             {navLinks.map((link) => {
               const isActive = activeSection === link.id;
               return (
-                <button
+                <a
                   key={link.id}
-                  type="button"
-                  onClick={() => scrollTo(link.id)}
-                  className={`relative px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer z-10 ${
-                    isActive
-                      ? 'text-black dark:text-black font-semibold'
-                      : 'text-brand-muted hover:text-brand-text'
-                  }`}
+                  href={`#${link.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollTo(link.id);
+                  }}
                   aria-current={isActive ? 'page' : undefined}
+                  className={`relative min-h-[44px] px-3.5 rounded-full inline-flex items-center text-xs font-medium transition-colors whitespace-nowrap z-10 ${
+                    isActive ? 'text-white dark:text-[#070B14] font-semibold' : 'text-brand-muted hover:text-brand-text'
+                  }`}
                 >
                   {isActive && (
-                    <motion.div
-                      layoutId="activeNavIndicator"
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 bg-white text-black rounded-full shadow-apple-sm -z-10"
+                    <motion.span
+                      layoutId="activeNavPill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-brand-primary -z-10"
                     />
                   )}
                   {link.label}
-                </button>
+                </a>
               );
             })}
           </nav>
 
-          {/* Action buttons on right */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            {/* Bilingual toggle button */}
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              type="button"
-              onClick={onToggleLang}
-              className="p-2 rounded-full border border-brand-border bg-white/[0.05] text-brand-text hover:text-apple-blue hover:border-apple-blue/40 transition-colors text-xs font-mono font-medium flex items-center gap-1 cursor-pointer shadow-apple-sm backdrop-blur-md"
-              title="Toggle language English / Gujarati"
-              aria-label="Toggle language"
-            >
-              <Languages className="w-4 h-4 text-brand-muted" />
-              <span className="hidden sm:inline uppercase text-[11px] font-bold">{currentLang}</span>
-            </motion.button>
-
-            {/* Theme toggle */}
-            <ThemeToggle />
-
-            {/* Glossary Button */}
-            {onOpenGlossary && (
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                type="button"
-                onClick={onOpenGlossary}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-apple-teal/30 bg-apple-teal/10 hover:bg-apple-teal/20 text-apple-teal text-xs font-semibold cursor-pointer transition-all shadow-sm backdrop-blur-md"
-                title="Open CBSE Project AI Glossary"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                <span>Glossary</span>
-              </motion.button>
-            )}
-
-            {/* Logbook PDF Button */}
-            {onOpenLogbook && (
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                type="button"
-                onClick={onOpenLogbook}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-apple-blue/35 bg-apple-blue/10 hover:bg-apple-blue/20 text-apple-blue text-xs font-semibold cursor-pointer transition-all shadow-sm backdrop-blur-md"
-                title="View & Print Official CBSE Capstone Logbook"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Logbook PDF</span>
-              </motion.button>
-            )}
-
-            {/* Apple Primary CTA button */}
-            <motion.button
-              whileHover={{ scale: 1.03, y: -1 }}
-              whileTap={{ scale: 0.97 }}
-              type="button"
-              onClick={() => scrollTo('demo')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full btn-primary text-xs font-semibold cursor-pointer shadow-apple-md"
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>{currentLang === 'gu' ? 'લાઈવ ડેમો જુઓ' : 'Try Live Demo'}</span>
-            </motion.button>
-
-            {/* Mobile Hamburger Button */}
+          {/* Right Controls */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="lg:hidden p-2.5 rounded-full border border-brand-border bg-white/[0.05] text-brand-text hover:text-apple-blue transition-colors cursor-pointer backdrop-blur-md"
-              aria-label="Open mobile navigation"
-              aria-expanded={isMobileMenuOpen}
+              onClick={onToggleLang}
+              className="btn-icon px-2.5 gap-1 text-xs font-mono font-semibold"
+              aria-label={currentLang === 'en' ? 'Switch language to Gujarati' : 'Switch language to English'}
+              title="Toggle English / Gujarati"
             >
-              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              <Languages className="w-4 h-4 text-brand-muted" aria-hidden="true" />
+              <span className="uppercase">{currentLang}</span>
+            </button>
+
+            <ThemeToggle />
+
+            {onOpenGlossary && (
+              <button
+                type="button"
+                onClick={onOpenGlossary}
+                className="hidden xl:inline-flex btn-icon"
+                aria-label="Open AI Glossary"
+                title="AI Glossary"
+              >
+                <BookOpen className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+
+            {onOpenLogbook && (
+              <button
+                type="button"
+                onClick={onOpenLogbook}
+                className="hidden md:inline-flex btn-secondary whitespace-nowrap"
+                title="Official CBSE Logbook PDF"
+              >
+                <FileText className="w-4 h-4" aria-hidden="true" />
+                <span>Logbook</span>
+              </button>
+            )}
+
+            <a
+              href="#demo"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo('demo');
+              }}
+              className="hidden sm:inline-flex btn-primary whitespace-nowrap"
+            >
+              <Camera className="w-4 h-4" aria-hidden="true" />
+              <span>{currentLang === 'gu' ? 'ડિટેક્ટર અજમાવો' : 'Try the detector'}</span>
+            </a>
+
+            <button
+              ref={menuButtonRef}
+              type="button"
+              onClick={() => setIsMobileMenuOpen(true)}
+              className="lg:hidden btn-icon"
+              aria-label="Open navigation menu"
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-glass-menu"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
-        </div>
-      </motion.header>
+        </header>
+      </div>
 
-      {/* Mobile Drawer Menu with AnimatePresence */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-0 z-50 lg:hidden bg-black/95 backdrop-blur-2xl flex flex-col p-6 overflow-y-auto"
+      {/* Full-Screen Frosted Glass Mobile Sheet (focus-trapped, closes on Esc & outside tap) */}
+      {isMobileMenuOpen && (
+        <div
+          id="mobile-glass-menu"
+          className="fixed inset-0 z-50 lg:hidden bg-black/45 backdrop-blur-sm flex justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsMobileMenuOpen(false);
+            }
+          }}
+        >
+          <div
+            ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Mobile Navigation"
+            className="w-full max-w-sm h-full glass-strong p-6 flex flex-col overflow-y-auto"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-apple-blue" />
-                <span className="font-heading font-bold text-base text-white">Mask Zone AI</span>
-              </div>
+            <div className="flex items-center justify-between pb-4 border-b border-brand-border">
+              <span className="font-bold text-base text-brand-text">
+                Mask Zone <span className="text-brand-primary">AI</span>
+              </span>
               <button
+                ref={closeButtonRef}
                 type="button"
                 onClick={() => setIsMobileMenuOpen(false)}
-                className="p-2 rounded-full border border-white/10 text-white cursor-pointer"
-                aria-label="Close mobile navigation"
+                className="btn-icon"
+                aria-label="Close navigation menu"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <nav className="flex flex-col gap-2 py-6">
+            <nav className="flex flex-col gap-1.5 py-6" aria-label="Mobile sections">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.id;
                 return (
-                  <button
+                  <a
                     key={link.id}
-                    type="button"
-                    onClick={() => scrollTo(link.id)}
-                    className={`text-left px-4 py-3 rounded-2xl text-sm font-semibold transition-colors cursor-pointer flex items-center justify-between ${
+                    href={`#${link.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollTo(link.id);
+                    }}
+                    className={`min-h-[44px] px-4 rounded-2xl text-sm font-medium flex items-center justify-between transition-colors ${
                       isActive
-                        ? 'bg-white text-black shadow-apple-sm'
-                        : 'text-neutral-300 hover:bg-white/[0.08]'
+                        ? 'bg-brand-primary text-white dark:text-[#070B14] font-semibold'
+                        : 'text-brand-text hover:bg-brand-surface-2'
                     }`}
                   >
                     <span>{link.label}</span>
-                    {isActive && <span className="font-mono text-xs">● ACTIVE</span>}
-                  </button>
+                  </a>
                 );
               })}
             </nav>
 
-            <div className="mt-auto pt-4 border-t border-white/10 space-y-3">
+            <div className="mt-auto pt-4 border-t border-brand-border space-y-2.5">
               {onOpenGlossary && (
                 <button
                   type="button"
@@ -276,10 +313,10 @@ export const Nav: React.FC<NavProps> = ({ currentLang, onToggleLang, onOpenLogbo
                     setIsMobileMenuOpen(false);
                     onOpenGlossary();
                   }}
-                  className="w-full py-3 rounded-full border border-apple-teal/40 bg-apple-teal/10 text-apple-teal text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer backdrop-blur-md"
+                  className="w-full btn-secondary"
                 >
-                  <BookOpen className="w-4 h-4" />
-                  <span>Project AI Glossary</span>
+                  <BookOpen className="w-4 h-4" aria-hidden="true" />
+                  <span>AI Glossary</span>
                 </button>
               )}
               {onOpenLogbook && (
@@ -289,24 +326,27 @@ export const Nav: React.FC<NavProps> = ({ currentLang, onToggleLang, onOpenLogbo
                     setIsMobileMenuOpen(false);
                     onOpenLogbook();
                   }}
-                  className="w-full py-3 rounded-full border border-apple-blue/40 bg-apple-blue/10 text-apple-blue text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer backdrop-blur-md"
+                  className="w-full btn-secondary"
                 >
-                  <FileText className="w-4 h-4" />
-                  <span>Official CBSE Logbook PDF</span>
+                  <FileText className="w-4 h-4" aria-hidden="true" />
+                  <span>Official Logbook PDF</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => scrollTo('demo')}
-                className="w-full py-3 rounded-full btn-primary text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-apple-md"
+              <a
+                href="#demo"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollTo('demo');
+                }}
+                className="w-full btn-primary"
               >
-                <Camera className="w-4 h-4" />
-                <span>Launch Live Camera Detector</span>
-              </button>
+                <Camera className="w-4 h-4" aria-hidden="true" />
+                <span>{currentLang === 'gu' ? 'ડિટેક્ટર અજમાવો' : 'Try the detector'}</span>
+              </a>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </>
   );
 };
