@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, CheckCircle2, Flag, Users, Clock, Video, Play } from 'lucide-react';
+import { Calendar, CheckCircle2, Flag, Users, Clock } from 'lucide-react';
 import { PROJECT_DATA, TimelinePhase, MeetingRecord } from '../content/projectData';
 import { PlaceholderBlock } from './PlaceholderBlock';
 
@@ -159,87 +159,6 @@ export const Timeline: React.FC = () => {
                 </div>
               </div>
             ))}
-          </div>
-        </motion.div>
-
-        {/* Video Pitch Presentation Showcase (Produced by Solanki Rutvik Anilkumar with Motion Reveal) */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6 }}
-          className="max-w-4xl mx-auto bento-card p-6 sm:p-8 border border-brand-border mb-10 bg-brand-surface shadow-mibi-sm"
-        >
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5 pb-5 border-b border-brand-border/60">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-brand-primary/10 text-brand-primary border border-brand-primary/30 mb-2">
-                <Video className="w-3.5 h-3.5" />
-                <span>CAPSTONE VIDEO PITCH · IBM PLATFORM</span>
-              </div>
-              <h3 className="font-heading font-bold text-lg sm:text-xl text-brand-text">
-                Video Presentation & Live Demonstration
-              </h3>
-              <p className="text-xs font-mono text-brand-muted mt-1">
-                Filmed & Edited by Solanki Rutvik Anilkumar (Video Producer) · Runtime: 4m 45s
-              </p>
-            </div>
-
-            <motion.a
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              href="https://youtu.be/GalaxyDiu-MaskZone-AI-Pitch"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-5 py-3 rounded-2xl btn-primary text-xs font-semibold flex items-center gap-2 shadow-mibi-sm"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              <span>Watch Video Pitch</span>
-            </motion.a>
-          </div>
-
-          {/* Interactive Player Mock / Chapter Breakdown */}
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-5 items-center">
-            {/* Visual Thumbnail */}
-            <div className="relative aspect-video rounded-2xl bg-black overflow-hidden border border-brand-border group flex items-center justify-center">
-              <div className="absolute inset-0 bg-gradient-to-tr from-brand-surface via-transparent to-brand-primary/20 opacity-80" />
-              <div className="text-center p-4 z-10">
-                <div className="w-12 h-12 rounded-full bg-brand-primary/20 border border-brand-primary flex items-center justify-center mx-auto mb-2 text-brand-primary group-hover:scale-110 transition-transform">
-                  <Play className="w-6 h-6 fill-current ml-0.5" />
-                </div>
-                <span className="font-heading font-bold text-xs text-brand-text block">
-                  Face Mask Detection System
-                </span>
-                <span className="text-[10px] font-mono text-brand-muted">
-                  Galaxy School · Diu
-                </span>
-              </div>
-              <div className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white">
-                04:45
-              </div>
-            </div>
-
-            {/* Presentation Chapters */}
-            <div className="md:col-span-2 space-y-1.5 text-xs font-mono">
-              <span className="text-brand-muted uppercase text-[10px] font-bold block mb-1">
-                Submission Chapters & Spokespeople:
-              </span>
-              <div className="p-2.5 rounded-xl bg-brand-surface-2/40 border border-brand-border flex items-center justify-between">
-                <span className="text-brand-text">0:00 · Problem Scoping & Empathy Research</span>
-                <span className="text-brand-primary">Bariya Khrushit Rajesh</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-brand-surface-2/40 border border-brand-border flex items-center justify-between">
-                <span className="text-brand-text">1:15 · Ethical Dataset & Bias Audit</span>
-                <span className="text-brand-primary">Jaimik Vimal Bamaniya</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-brand-surface-2/40 border border-brand-border flex items-center justify-between">
-                <span className="text-brand-text">2:30 · Live In-Browser Prototype Demo</span>
-                <span className="text-brand-primary">Prince Rahul Solanki</span>
-              </div>
-              <div className="p-2.5 rounded-xl bg-brand-surface-2/40 border border-brand-border flex items-center justify-between">
-                <span className="text-brand-text">3:45 · Testing Feedback Grid & Logbook</span>
-                <span className="text-brand-primary">Manthan Nitinkumar Siddhpura</span>
-              </div>
-            </div>
           </div>
         </motion.div>
 
