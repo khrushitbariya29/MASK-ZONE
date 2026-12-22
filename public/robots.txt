@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://mask-zone-ai.netlify.app/sitemap.xml
+Sitemap: https://mask-zone-ai.web.app/sitemap.xml

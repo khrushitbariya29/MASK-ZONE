@@ -2,7 +2,7 @@
 
 Live in-browser face mask detection and official CBSE Class XII Artificial Intelligence (Subject Code 843) Capstone Project Logbook by **Class XII A, Galaxy English Medium School, Fudam, Diu** (Session 2026–2027).
 
-**Live URL:** https://mask-zone-ai.netlify.app/
+**Live URL:** https://mask-zone-ai.web.app/
 
 ## Features
 - **100% On-Device Privacy:** Runs purely in browser memory using HTML5 WebRTC, Canvas ROI, and TensorFlow.js / biometric spatial analysis. Zero video ever leaves the user's device.
@@ -32,11 +32,11 @@ Production assets are emitted to `dist/`.
 2. Place `model.json`, `metadata.json`, and `weights.bin` inside `public/model/`.
 3. The detector adapter (`src/detector/modelAdapter.ts`) automatically loads `model.json` when present; when absent, it runs the client-side `BiometricAnalyzer` spatial heuristic.
 
-## Deploy to Netlify
+## Deploy to Firebase Hosting
 
-The repository includes `netlify.toml` configured for Vite (`npm run build` -> `dist/`).
+The repository includes `firebase.json` and `.firebaserc` configured for Vite (`dist/` -> Firebase Hosting on project `mask-zone-ai`).
 
 ```bash
 npm run build
-npx netlify-cli deploy --prod --dir=dist
+firebase deploy --only hosting --project mask-zone-ai
 ```
