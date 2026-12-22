@@ -64,15 +64,15 @@ export const PROJECT_DATA = {
   team: [
     {
       name: "Bariya Khrushit Rajesh",
-      roles: ["Project Leader", "Designer", "Tester"],
-      description: "Schedules and allocates tasks, keeps work on time, acts as point of contact for teacher and users, resolves team issues, plans user flow, prototype UI, and conducts user testing.",
+      roles: ["Project Leader", "Designer"],
+      description: "Schedules and allocates tasks, keeps work on time, acts as point of contact for teacher and users, resolves team issues, plans user flow, and designs the interactive prototype UI.",
       initials: "BK",
       image: "/team/khrushit_clear.jpg"
     },
     {
       name: "Jaimik Vimal Bamaniya",
-      roles: ["Information Researcher", "Data Expert"],
-      description: "Gathers team questions, finds and writes up answers, defines data requirements for AI training, collects datasets, ensures ethical sourcing and bias prevention, and co-trains the model.",
+      roles: ["Video Editor"],
+      description: "Films team development activities, records prototype demonstrations, and edits footage into the final submission video presentation.",
       initials: "JB",
       image: "/team/jaimik_clear.jpg"
     },
@@ -85,8 +85,8 @@ export const PROJECT_DATA = {
     },
     {
       name: "Solanki Rutvik Anilkumar",
-      roles: ["Video Producer"],
-      description: "Films team development activities, records prototype demonstrations, and edits footage into the final submission video presentation.",
+      roles: ["Information Researcher", "Data Expert", "Tester"],
+      description: "Gathers team research answers, defines data requirements for AI training, collects ethical datasets, co-trains the model, and executes user testing cycles.",
       initials: "SR",
       image: "/team/rutvik_clear.jpg"
     },
@@ -218,7 +218,7 @@ export const PROJECT_DATA = {
     { id: 3, phase: "Collecting and preparing data", plannedDates: "31-10-26 to 03-11-26", hours: 18, ownerRole: "Data Expert", description: "Acquired balanced personal camera samples, established ethical permissions, and organized dataset classes." },
     { id: 4, phase: "Prototyping", plannedDates: "03-11-26 to 09-11-26", hours: 24, ownerRole: "Prototype Builder / Coder", description: "Trained vision classifier on 'With Mask' and 'Without Mask' classes, constructed real-time inference loop." },
     { id: 5, phase: "Testing", plannedDates: "11-11-26 to 16-11-26", hours: 16, ownerRole: "Tester", description: "Evaluated detection accuracy under live conditions, recorded feedback grid, and analyzed edge cases." },
-    { id: 6, phase: "Creating the video", plannedDates: "16-11-26 to 17-11-26", hours: 10, ownerRole: "Video Producer", description: "Filmed live model demonstrations, recorded team interview commentary, and completed final edit." },
+    { id: 6, phase: "Creating the video", plannedDates: "16-11-26 to 17-11-26", hours: 10, ownerRole: "Video Editor", description: "Filmed live model demonstrations, recorded team interview commentary, and completed final edit." },
     { id: 7, phase: "Completing the logbook", plannedDates: "18-11-26", hours: 8, ownerRole: "Communication Leader", description: "Collated project documentation, finalized empathy diagrams, and consolidated mentor sign-offs." },
     { id: 8, phase: "Submission on the IBM platform", plannedDates: "19-12-26", hours: 4, ownerRole: "All Team Members", description: "Final milestone: formal submission of the capstone project logbook and video artifacts on the IBM platform." }
   ] as TimelinePhase[],
@@ -544,14 +544,14 @@ export const PROJECT_DATA = {
       label: "Team Collaboration Account",
       docRef: "Team dynamics section",
       hint: "Describe how team members coordinated tasks, shared datasets, and managed version control.",
-      defaultText: "Team Dynamics & Task Division (Galaxy English Medium School):\n• Bariya Khrushit Rajesh (Leader, Designer, Tester): Led daily standups, designed UI wireframes, orchestrated testing cycles, and kept capstone milestones strictly on schedule.\n• Jaimik Vimal Bamaniya (Data Expert): Formulated ethical permissions, assembled balanced image dataset, and eliminated training bias.\n• Prince Rahul Solanki (Prototype Coder): Constructed client inference loop, optimized WebGL shaders, and tuned bounding box interpolation.\n• Solanki Rutvik Anilkumar (Video Producer): Filmed development activities, recorded live prototype demonstrations, and produced final IBM pitch video.\n• Manthan Nitinkumar Siddhpura (Communication Leader): Collated official logbook chapters, drafted stakeholder interview questions, and coordinated mentor reviews."
+      defaultText: "Team Dynamics & Task Division (Galaxy English Medium School):\n• Bariya Khrushit Rajesh (Project Leader, Designer): Led daily standups, designed UI wireframes, and kept capstone milestones strictly on schedule.\n• Jaimik Vimal Bamaniya (Video Editor): Filmed development activities, recorded live prototype demonstrations, and edited the final IBM pitch video.\n• Prince Rahul Solanki (Prototype Builder, Coder): Constructed client inference loop, optimized WebGL shaders, and tuned bounding box interpolation.\n• Solanki Rutvik Anilkumar (Information Researcher, Data Expert, Tester): Gathered research insights, assembled balanced datasets, eliminated training bias, and orchestrated user testing cycles.\n• Manthan Nitinkumar Siddhpura (Communication Leader): Collated official logbook chapters, drafted stakeholder interview questions, and coordinated mentor reviews."
     },
     memberReflections: {
       key: "memberReflections",
       label: "Each Member's Reflection",
       docRef: "Logbook reflection chapter",
       hint: "Individual learning reflections from all team members.",
-      defaultText: "Individual Student Reflections:\n• Bariya Khrushit: 'Leading this project taught me that great AI isn't just about high accuracy percentages; it's about building empathetic, privacy-first user experiences that people actually trust.'\n• Jaimik Bamaniya: 'Ensuring our data had balanced representation across different lighting and mask types opened my eyes to the importance of AI ethics.'\n• Prince Solanki: 'Engineering an in-browser vision model that executes at 15+ FPS with zero server lag was challenging but hugely rewarding.'\n• Solanki Rutvik: 'Capturing our team's creative journey on camera showed me how crucial clear storytelling is when pitching technical innovations.'\n• Manthan Siddhpura: 'Synthesizing our testing findings into a rigorous logbook proved how structured research turns a classroom idea into a real-world solution.'"
+      defaultText: "Individual Student Reflections:\n• Bariya Khrushit: 'Leading and designing this project taught me that great AI isn't just about high accuracy percentages; it's about building empathetic, privacy-first user experiences that people actually trust.'\n• Jaimik Bamaniya: 'Capturing and editing our team's creative journey on camera showed me how crucial clear storytelling is when pitching technical innovations.'\n• Prince Solanki: 'Engineering an in-browser vision model that executes at 15+ FPS with zero server lag was challenging but hugely rewarding.'\n• Solanki Rutvik: 'Researching ethical AI datasets, eliminating bias, and verifying predictions through structured user testing opened my eyes to how real-world models earn reliability.'\n• Manthan Siddhpura: 'Synthesizing our testing findings into a rigorous logbook proved how structured research turns a classroom idea into a real-world solution.'"
     },
     videoUrlPassword: {
       key: "videoUrlPassword",
