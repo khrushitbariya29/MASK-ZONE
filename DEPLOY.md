@@ -1,6 +1,6 @@
 # Production Deployment Guide: DEPLOY.md
 
-This guide details how to deploy the **Face Mask Detection System** to Netlify, Vercel, or GitHub Pages.
+This guide details how to deploy the **Face Mask Detection System** to Firebase Hosting, Vercel, or GitHub Pages.
 
 ---
 
@@ -16,7 +16,21 @@ Modern web browsers (Google Chrome, Microsoft Edge, Mozilla Firefox, Safari) enf
 
 ---
 
-## Option 1: Deploy to Vercel (Recommended)
+## Option 1: Deploy to Firebase Hosting (Active Production)
+
+1. Build the production bundle:
+   ```bash
+   npm run build
+   ```
+2. Deploy to Firebase Hosting (`mask-zone-ai`):
+   ```bash
+   firebase deploy --only hosting --project mask-zone-ai
+   ```
+3. Live HTTPS site is published at `https://mask-zone-ai.web.app/`.
+
+---
+
+## Option 2: Deploy to Vercel
 
 1. Push your repository to GitHub or GitLab.
 2. Sign in to [Vercel](https://vercel.com/) and click **Add New Project**.
@@ -26,18 +40,6 @@ Modern web browsers (Google Chrome, Microsoft Edge, Mozilla Firefox, Safari) enf
    - **Build Command:** `npm run build`
    - **Output Directory:** `dist`
 5. Click **Deploy**. Vercel automatically provisions a free SSL certificate (`https://*.vercel.app`).
-
----
-
-## Option 2: Deploy to Netlify
-
-1. Sign in to [Netlify](https://www.netlify.com/).
-2. Select **Add new site** -> **Import an existing project**.
-3. Link your GitHub repository.
-4. Configure build settings:
-   - **Build command:** `npm run build`
-   - **Publish directory:** `dist`
-5. Click **Deploy site**. Netlify provisions automatic HTTPS on `https://*.netlify.app`.
 
 ---
 

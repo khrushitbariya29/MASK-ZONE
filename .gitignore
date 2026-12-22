@@ -12,7 +12,6 @@ node_modules
 dist
 dist-ssr
 *.local
-.netlify
 .firebase
 
 # Editor directories and files

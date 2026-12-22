@@ -86,7 +86,7 @@ const LOGBOOK_CHAPTERS: LogbookChapter[] = [
     id: 7,
     title: 'Deployment',
     date: '17-11-26 to 18-11-26',
-    tags: ['On-Device PWA', 'Netlify CDN', 'Zero Server'],
+    tags: ['On-Device PWA', 'Firebase Hosting', 'Zero Server'],
     summary:
       'Packaged into a zero-install progressive web application running purely client-side inside standard desktop and mobile browsers via WebGL/Canvas.',
     evidence:
