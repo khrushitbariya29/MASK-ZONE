@@ -60,11 +60,11 @@ export const FinalCtaSection: React.FC<FinalCtaProps> = ({ onStartDemo, onOpenLo
   };
 
   return (
-    <section className="py-16 md:py-24 relative">
+    <section className="py-10 md:py-14 relative">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         <div
           onMouseEnter={spawnBurst}
-          className="relative rounded-[32px] overflow-hidden p-8 sm:p-12 md:p-16 text-center border border-white/15"
+          className="relative rounded-[28px] overflow-hidden p-7 sm:p-10 md:p-12 text-center border border-white/15"
           style={{
             background:
               'radial-gradient(circle at 20% 20%, rgba(0, 229, 255, 0.22), transparent 55%), radial-gradient(circle at 80% 80%, rgba(124, 77, 255, 0.25), transparent 55%), rgba(11, 18, 32, 0.85)',

@@ -37,7 +37,7 @@ const BENTO_FEATURES = [
     tag: 'RESPONSIVE HUD',
     desc: 'Front/back camera switching, mirror toggle, and thumb-friendly 44px controls crafted cleanly for phones and tablets.',
     icon: Smartphone,
-    span: 'md:col-span-1',
+    span: 'md:col-span-2',
     accent: '#7C4DFF',
   },
   {
@@ -62,9 +62,9 @@ const BENTO_FEATURES = [
 
 export const FeaturesBentoSection: React.FC = () => {
   return (
-    <section id="features" className="py-20 md:py-28 relative border-t border-white/[0.08]">
+    <section id="features" className="py-12 md:py-16 relative border-t border-white/[0.08]">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-8 md:mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <ScrambleText text="05 · CAPABILITIES BENTO GRID" />
@@ -77,11 +77,11 @@ export const FeaturesBentoSection: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {BENTO_FEATURES.map((feat) => {
             const Icon = feat.icon;
             return (
-              <LiquidCard key={feat.id} tilt className={`${feat.span} p-6 sm:p-7 flex flex-col justify-between`}>
+              <LiquidCard key={feat.id} tilt className={`${feat.span} p-5 sm:p-6 flex flex-col justify-between`}>
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-5">
                     <div

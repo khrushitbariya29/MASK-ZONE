@@ -74,9 +74,9 @@ export const ModelTechSection: React.FC = () => {
   return (
     <section
       id="tech"
-      className="py-20 md:py-28 relative border-t border-white/[0.08]"
+      className="py-12 md:py-16 relative border-t border-white/[0.08]"
     >
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 space-y-7">
         {/* Heading */}
         <div className="text-center max-w-2xl mx-auto">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
@@ -121,9 +121,9 @@ export const ModelTechSection: React.FC = () => {
         </div>
 
         {/* Interactive Chart (7 Cols) + Confusion Matrix Heatmap (5 Cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Training vs Validation Accuracy & Loss SVG Chart */}
-          <LiquidCard className="lg:col-span-7 p-6 flex flex-col justify-between">
+          <LiquidCard className="lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between">
             <div ref={chartRef}>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div>

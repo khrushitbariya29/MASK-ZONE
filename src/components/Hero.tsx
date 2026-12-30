@@ -50,10 +50,10 @@ export const Hero: React.FC<HeroProps> = ({
     <section
       id="home"
       ref={heroRef}
-      className="relative min-h-[100dvh] flex items-center pt-28 pb-16 md:pt-32 md:pb-20 overflow-hidden"
+      className="relative pt-24 pb-8 md:pt-28 md:pb-12 overflow-hidden"
     >
       <div className="max-w-[1240px] w-full mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           {/* Left Column: Typography & Primary Actions */}
           <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
             {/* Academic Eyebrow Badge */}
@@ -195,7 +195,7 @@ export const Hero: React.FC<HeroProps> = ({
         </div>
 
         {/* Bottom Scroll Cue */}
-        <div className="mt-10 md:mt-14 flex justify-center">
+        <div className="mt-6 md:mt-8 flex justify-center">
           <button
             type="button"
             onClick={onDemoClick}

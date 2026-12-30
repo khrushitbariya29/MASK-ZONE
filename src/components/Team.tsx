@@ -25,10 +25,10 @@ export const Team: React.FC = () => {
   };
 
   return (
-    <section id="team" className="py-20 md:py-28 relative border-t border-white/[0.08]">
+    <section id="team" className="py-12 md:py-16 relative border-t border-white/[0.08]">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-8 md:mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <ScrambleText text="07 · CLASS XII A TEAM & MENTORSHIP" />
@@ -41,16 +41,17 @@ export const Team: React.FC = () => {
           </p>
         </div>
 
-        {/* 5 Balanced Team Member Liquid Tilt Cards */}
-        <div className="flex flex-wrap justify-center gap-5 mb-10">
+        {/* 5 Symmetrical Team Member Cards (3 top col-span-2 + 2 bottom col-span-3 = zero side gaps) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
           {PROJECT_DATA.team.map((member, idx) => {
             const isExpanded = expandedMember === member.name;
             const gradient = avatarGradients[idx % avatarGradients.length];
+            const colSpan = idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3';
 
             return (
               <div
                 key={member.name}
-                className="w-full sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] flex"
+                className={`${colSpan} ${idx === 4 ? 'md:col-span-2 lg:col-span-3' : ''} flex`}
               >
                 <LiquidCard
                   tilt
@@ -151,7 +152,7 @@ export const Team: React.FC = () => {
         </div>
 
         {/* School & Faculty Mentorship Strip */}
-        <LiquidCard className="p-6 sm:p-7 mb-8">
+        <LiquidCard className="p-5 sm:p-6 mb-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div>
               <span className="text-[11px] font-mono text-brand-cyan font-bold uppercase tracking-wider block mb-1">

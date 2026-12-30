@@ -356,11 +356,11 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
     <section
       id="demo"
       ref={containerRef}
-      className="py-16 md:py-24 relative"
+      className="py-10 md:py-14 relative"
     >
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-7">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <ScrambleText text="01 · LIVE DETECTION WORKSPACE" />
@@ -396,9 +396,9 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
         )}
 
         {/* Main Liquid Glass Workspace Panel */}
-        <div className={`liquid-glass p-4 sm:p-6 md:p-8 border transition-all duration-300 ${panelGlowBorder}`}>
+        <div className={`liquid-glass p-4 sm:p-6 border transition-all duration-300 ${panelGlowBorder}`}>
           {/* Top Bar: Segmented Input Switch + Utility Controls + Privacy Pill */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-5 mb-6 border-b border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-white/10">
             <div
               role="tablist"
               aria-label="Detection Input Mode"

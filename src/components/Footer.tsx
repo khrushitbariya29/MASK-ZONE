@@ -29,9 +29,9 @@ export const Footer: React.FC<FooterProps> = ({ onOpenLogbook, onOpenGlossary })
   ];
 
   return (
-    <footer className="border-t border-white/10 glass-subtle rounded-none py-14 md:py-16 text-brand-text">
+    <footer className="border-t border-white/10 glass-subtle rounded-none py-10 md:py-12 text-brand-text">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-start mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-7 lg:gap-10 items-start mb-7">
           {/* Brand & School Address */}
           <div className="md:col-span-5 space-y-4">
             <div className="flex items-center gap-3">

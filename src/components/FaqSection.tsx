@@ -31,9 +31,9 @@ export const FaqSection: React.FC = () => {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="py-20 md:py-28 relative border-t border-white/[0.08]">
+    <section id="faq" className="py-12 md:py-16 relative border-t border-white/[0.08]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
+        <div className="text-center max-w-2xl mx-auto mb-8">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
             <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
             <ScrambleText text="08 · FREQUENTLY ASKED QUESTIONS" />
@@ -43,7 +43,7 @@ export const FaqSection: React.FC = () => {
           </h2>
         </div>
 
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {FAQS.map((item, idx) => {
             const isOpen = openIdx === idx;
             return (

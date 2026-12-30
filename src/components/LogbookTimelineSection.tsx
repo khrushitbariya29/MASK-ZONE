@@ -152,11 +152,11 @@ export const LogbookTimelineSection: React.FC<LogbookTimelineProps> = ({ onOpenL
     <section
       id="logbook"
       ref={sectionRef}
-      className="py-20 md:py-28 relative border-t border-white/[0.08]"
+      className="py-12 md:py-16 relative border-t border-white/[0.08]"
     >
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading + Full Logbook Modal Trigger */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 md:mb-10">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
               <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
@@ -196,7 +196,7 @@ export const LogbookTimelineSection: React.FC<LogbookTimelineProps> = ({ onOpenL
             />
           </div>
 
-          <div className="space-y-6 md:space-y-8">
+          <div className="space-y-4 md:space-y-5">
             {LOGBOOK_CHAPTERS.map((entry, idx) => {
               const isLeft = idx % 2 === 0;
               const isOpen = expandedId === entry.id;

@@ -90,11 +90,11 @@ export const HowItWorksSection: React.FC = () => {
     <section
       id="how-it-works"
       ref={sectionRef}
-      className="py-20 md:py-28 relative border-t border-white/[0.08]"
+      className="py-12 md:py-16 relative border-t border-white/[0.08]"
     >
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading */}
-        <div className="text-center max-w-2xl mx-auto mb-14">
+        <div className="text-center max-w-2xl mx-auto mb-8 md:mb-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subtle text-xs font-mono text-brand-cyan mb-3">
             <ScrambleText text="02 · PIPELINE WALKTHROUGH" />
           </div>
@@ -120,11 +120,11 @@ export const HowItWorksSection: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {STEPS.map((step) => {
               const Icon = step.icon;
               return (
-                <LiquidCard key={step.num} tilt className="hiw-card p-6 flex flex-col justify-between">
+                <LiquidCard key={step.num} tilt className="hiw-card p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between mb-5">
                       <div
