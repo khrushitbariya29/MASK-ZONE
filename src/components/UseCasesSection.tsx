@@ -56,7 +56,7 @@ const USE_CASES = [
     sdg: 'SDG 11 · Resilient Transit',
     icon: Train,
     accent: '#FFC145',
-    span: 'lg:col-span-3',
+    span: 'md:col-span-2 lg:col-span-3',
   },
 ];
 
@@ -68,15 +68,14 @@ export const UseCasesSection: React.FC = () => {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       gsap.from('.impact-card', {
-        y: 28,
+        y: 16,
         opacity: 0,
-        filter: 'blur(6px)',
-        duration: 0.7,
-        stagger: 0.08,
+        duration: 0.45,
+        stagger: 0.06,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: sectionRef.current,
-          start: 'top 76%',
+          start: 'top 90%',
           once: true,
         },
       });

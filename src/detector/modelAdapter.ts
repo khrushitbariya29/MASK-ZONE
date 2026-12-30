@@ -8,6 +8,7 @@
 
 import { BiometricAnalyzer, BiometricTelemetry } from './biometricAnalyzer';
 import { FaceFinder } from './faceFinder';
+import { CONFIG } from '../config';
 
 export interface PredictionRaw {
   maskScore: number;
@@ -117,15 +118,17 @@ export class TeachableMachineAdapter implements IModelAdapter {
       const metadataJsonUrl = `${modelUrl.replace(/\/$/, '')}/metadata.json`;
 
       let filesExist = false;
-      try {
-        const checkRes = await fetch(modelJsonUrl, { method: 'HEAD' });
-        const contentType = checkRes.headers.get('content-type') || '';
-        // Ensure SPA HTML fallback (text/html 200) is not mistaken for model.json
-        if (checkRes.ok && contentType.toLowerCase().includes('json')) {
-          filesExist = true;
+      if (CONFIG.USE_CUSTOM_TM_MODEL) {
+        try {
+          const checkRes = await fetch(modelJsonUrl, { method: 'HEAD' });
+          const contentType = checkRes.headers.get('content-type') || '';
+          // Ensure SPA HTML fallback (text/html 200) is not mistaken for model.json
+          if (checkRes.ok && contentType.toLowerCase().includes('json')) {
+            filesExist = true;
+          }
+        } catch {
+          filesExist = false;
         }
-      } catch {
-        filesExist = false;
       }
 
       await neuralReadyPromise;

@@ -5,6 +5,8 @@
 export const CONFIG = {
   // Model URL: Points to local /model/ folder containing model.json, metadata.json, weights.bin
   MODEL_URL: '/model/',
+  // Set true only after placing exported Teachable Machine files inside public/model/
+  USE_CUSTOM_TM_MODEL: false,
 
   // Teacher / supervisor email visibility (Item 9 in Section 2: default must be false)
   SHOW_TEACHER_EMAIL: false,
