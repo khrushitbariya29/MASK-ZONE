@@ -21,7 +21,7 @@ export interface DetectorStats {
   framesAnalyzed: number;
   currentFps: number;
   maskRatioPercent: number;
-  history: number[]; // rolling history for sparkline
+  history: number[];
 }
 
 export function useDetector() {
@@ -29,19 +29,20 @@ export function useDetector() {
   const [detectorState, setDetectorState] = useState<DetectorState>('idle');
   const [threshold, setThreshold] = useState<number>(CONFIG.DEFAULT_THRESHOLD);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(CONFIG.DEFAULT_SOUND_ENABLED);
+  const [isMirrored, setIsMirrored] = useState<boolean>(true);
   const [isSimulated, setIsSimulated] = useState<boolean>(false);
   const [sampleImageSrc, setSampleImageSrc] = useState<string | null>(null);
   const [showHud, setShowHud] = useState<boolean>(true);
   const [telemetry, setTelemetry] = useState<BiometricTelemetry | null>(null);
+  const [engineLabel, setEngineLabel] = useState<string>('BlazeFace Neural + Biometric ROI');
+  const [faceCount, setFaceCount] = useState<number>(0);
   const [detectionMode, setDetectionMode] = useState<DetectionMode>('auto');
 
-  // Live detection readout
   const [status, setStatus] = useState<DetectionStatus>('NO_FACE');
   const [confidence, setConfidence] = useState<number>(0);
   const [rawMaskScore, setRawMaskScore] = useState<number>(0);
   const [rawNoMaskScore, setRawNoMaskScore] = useState<number>(0);
 
-  // In-memory session stats
   const [stats, setStats] = useState<DetectorStats>({
     framesAnalyzed: 0,
     currentFps: 0,
@@ -49,7 +50,6 @@ export function useDetector() {
     history: [],
   });
 
-  // Canvas and audio references
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const modelAdapterRef = useRef<TeachableMachineAdapter>(new TeachableMachineAdapter());
   const smootherRef = useRef<PredictionSmoother>(
@@ -57,6 +57,7 @@ export function useDetector() {
   );
   const faceFinderRef = useRef<FaceFinder>(new FaceFinder());
   const animFrameIdRef = useRef<number | null>(null);
+  const isPredictingRef = useRef<boolean>(false);
   const lastFrameTimeRef = useRef<number>(0);
   const framesCountRef = useRef<number>(0);
   const maskFramesCountRef = useRef<number>(0);
@@ -64,12 +65,12 @@ export function useDetector() {
   const prevStatusRef = useRef<DetectionStatus>('NO_FACE');
   const audioCtxRef = useRef<AudioContext | null>(null);
 
-  // Web Audio chime generator (runs only when soundEnabled is true)
   const playStateChime = useCallback((newStatus: DetectionStatus) => {
     if (!soundEnabled || typeof window === 'undefined') return;
-
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!audioCtxRef.current) {
         audioCtxRef.current = new AudioCtx();
       }
@@ -87,14 +88,12 @@ export function useDetector() {
       gain.gain.setValueAtTime(0.04, now);
 
       if (newStatus === 'MASK_ON') {
-        // Safe pleasant high chime
         osc.frequency.setValueAtTime(880, now);
         osc.frequency.exponentialRampToValueAtTime(1174, now + 0.12);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
         osc.start(now);
         osc.stop(now + 0.14);
       } else if (newStatus === 'NO_MASK') {
-        // Warning alert tone
         osc.frequency.setValueAtTime(440, now);
         osc.frequency.exponentialRampToValueAtTime(320, now + 0.14);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
@@ -102,11 +101,27 @@ export function useDetector() {
         osc.stop(now + 0.16);
       }
     } catch {
-      // Audio autoplay policy or browser restriction
+      // ignore autoplay restriction
     }
   }, [soundEnabled]);
 
-  // Main processing loop (camera live feed only; static images are processed once)
+  const classifyWithThreshold = useCallback(
+    (
+      faceFound: boolean,
+      maskScore: number,
+      noMaskScore: number,
+      coverageRating?: BiometricTelemetry['coverageRating']
+    ): DetectionStatus => {
+      if (!faceFound) return 'NO_FACE';
+      if (coverageRating === 'PARTIAL_OR_EXPOSED') return 'UNCERTAIN';
+      if (maskScore >= threshold) return 'MASK_ON';
+      if (noMaskScore >= threshold || maskScore < 0.38) return 'NO_MASK';
+      return 'UNCERTAIN';
+    },
+    [threshold]
+  );
+
+  // Main live camera processing loop with async mutex guard (prevents overlapping frames)
   const processFrame = useCallback(async () => {
     if ((detectorState !== 'running' && detectorState !== 'paused') || sampleImageSrc) {
       return;
@@ -120,8 +135,7 @@ export function useDetector() {
       return;
     }
 
-    const hasLiveVideo = video && camera.isCameraActive && video.readyState >= 2;
-
+    const hasLiveVideo = Boolean(video && camera.isCameraActive && video.readyState >= 2 && video.videoWidth > 0);
     if (!hasLiveVideo && !isSimulated) {
       animFrameIdRef.current = requestAnimationFrame(processFrame);
       return;
@@ -131,74 +145,47 @@ export function useDetector() {
     const elapsed = now - lastFrameTimeRef.current;
     const interval = 1000 / CONFIG.INFERENCE_FPS;
 
-    // Throttle inference rate to ~15 FPS
-    if (elapsed >= interval) {
+    if (elapsed >= interval && !isPredictingRef.current) {
+      isPredictingRef.current = true;
       lastFrameTimeRef.current = now;
 
-      // Ensure canvas dimensions match source
-      if (hasLiveVideo) {
+      if (hasLiveVideo && video) {
         if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-          if (video.videoWidth > 0 && video.videoHeight > 0) {
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-          }
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
         }
-      } else {
-        if (canvas.width !== 640 || canvas.height !== 480) {
-          canvas.width = 640;
-          canvas.height = 480;
-        }
+      } else if (canvas.width !== 640 || canvas.height !== 480) {
+        canvas.width = 640;
+        canvas.height = 480;
       }
 
       try {
-        // 1. Classify frame & extract biometric telemetry using model adapter
-        const prediction: PredictionRaw = hasLiveVideo
+        const prediction: PredictionRaw = hasLiveVideo && video
           ? await modelAdapterRef.current.predict(video)
           : await modelAdapterRef.current.predict();
 
-        // 2. Resolve face bounding box from telemetry or fallback faceFinder
-        const faceFound = prediction.telemetry
-          ? prediction.telemetry.faceFound
-          : hasLiveVideo
-          ? faceFinderRef.current.findFace(video).found
-          : true;
+        setEngineLabel(prediction.engineLabel);
+        const tele = prediction.telemetry;
+        const faceFound = tele ? tele.faceFound : false;
+        const detectedCount = tele ? tele.faceCount : 0;
+        setFaceCount(detectedCount);
 
-        const targetBox = prediction.telemetry?.faceFound
-          ? prediction.telemetry.faceBox
-          : hasLiveVideo
-          ? faceFinderRef.current.findFace(video).box
-          : { x: 0.25, y: 0.16, width: 0.5, height: 0.65 };
+        const targetBox = tele?.faceBox || { x: 0.25, y: 0.16, width: 0.5, height: 0.65 };
 
-        // 3. Evaluate detection status decisively
-        let effectiveMaskScore = prediction.maskScore;
-        let effectiveNoMaskScore = prediction.noMaskScore;
-
-        if (detectionMode === 'force_mask') {
-          effectiveMaskScore = 0.96;
-          effectiveNoMaskScore = 0.04;
-        } else if (detectionMode === 'force_nomask') {
-          effectiveMaskScore = 0.04;
-          effectiveNoMaskScore = 0.96;
-        }
-
-        let rawStatus: DetectionStatus = 'NO_FACE';
-        if (faceFound) {
-          if (effectiveMaskScore >= 0.50) {
-            rawStatus = 'MASK_ON';
-          } else {
-            rawStatus = 'NO_MASK';
-          }
-        }
-
-        // 4. Smooth predictions and interpolate bounding box coordinates
-        const smoothed = smootherRef.current.smooth(
-          rawStatus,
-          effectiveMaskScore,
-          effectiveNoMaskScore,
-          targetBox
+        const rawStatus = classifyWithThreshold(
+          faceFound,
+          prediction.maskScore,
+          prediction.noMaskScore,
+          tele?.coverageRating
         );
 
-        // 5. Check for state transition chime
+        const smoothed = smootherRef.current.smooth(
+          rawStatus,
+          prediction.maskScore,
+          prediction.noMaskScore,
+          faceFound ? targetBox : undefined
+        );
+
         if (smoothed.status !== prevStatusRef.current) {
           if (smoothed.status === 'MASK_ON' || smoothed.status === 'NO_MASK') {
             playStateChime(smoothed.status);
@@ -206,35 +193,30 @@ export function useDetector() {
           prevStatusRef.current = smoothed.status;
         }
 
-        // 6. Update state
         setStatus(smoothed.status);
         setConfidence(smoothed.confidence);
         setRawMaskScore(smoothed.rawMaskScore);
         setRawNoMaskScore(smoothed.rawNoMaskScore);
-        if (prediction.telemetry) {
-          setTelemetry(prediction.telemetry);
+        if (tele) {
+          setTelemetry(tele);
         }
 
-        // 7. Render bounding box and indicators on plain canvas
         drawOverlay({
           canvas,
           box: smoothed.box,
           status: smoothed.status,
           confidence: smoothed.confidence,
-          mirrored: Boolean(hasLiveVideo && camera.facingMode === 'user'),
+          mirrored: Boolean(hasLiveVideo && isMirrored),
           isSimulated: prediction.isSimulated,
-          renderVirtualScene: !hasLiveVideo,
-          telemetry: prediction.telemetry,
+          telemetry: tele,
           showHud,
         });
 
-        // 8. Session statistics tracking
         framesCountRef.current++;
         if (smoothed.status === 'MASK_ON') {
           maskFramesCountRef.current++;
         }
 
-        // Calculate rolling FPS
         fpsWindowRef.current.count++;
         const currentMs = Date.now();
         if (currentMs - fpsWindowRef.current.timestamp >= 1000) {
@@ -260,13 +242,25 @@ export function useDetector() {
         }
       } catch (err) {
         console.error('[useDetector] Inference error:', err);
+      } finally {
+        isPredictingRef.current = false;
       }
     }
 
     animFrameIdRef.current = requestAnimationFrame(processFrame);
-  }, [detectorState, sampleImageSrc, camera.videoRef, camera.isCameraActive, camera.isPaused, camera.facingMode, isSimulated, threshold, playStateChime, showHud, detectionMode]);
+  }, [
+    detectorState,
+    sampleImageSrc,
+    camera.videoRef,
+    camera.isCameraActive,
+    camera.isPaused,
+    isMirrored,
+    isSimulated,
+    classifyWithThreshold,
+    playStateChime,
+    showHud,
+  ]);
 
-  // Start live detection
   const startLiveDetection = useCallback(async () => {
     setSampleImageSrc(null);
     setDetectorState('requesting-permission');
@@ -289,15 +283,16 @@ export function useDetector() {
     smootherRef.current.reset();
     framesCountRef.current = 0;
     maskFramesCountRef.current = 0;
+    setFaceCount(0);
     setDetectorState('running');
   }, [camera]);
 
-  // Stop detection
   const stopLiveDetection = useCallback(() => {
     if (animFrameIdRef.current) {
       cancelAnimationFrame(animFrameIdRef.current);
       animFrameIdRef.current = null;
     }
+    isPredictingRef.current = false;
     camera.stopCamera();
     if (canvasRef.current) {
       const ctx = canvasRef.current.getContext('2d');
@@ -306,21 +301,22 @@ export function useDetector() {
     smootherRef.current.reset();
     setStatus('NO_FACE');
     setConfidence(0);
+    setFaceCount(0);
     setDetectorState('idle');
   }, [camera]);
 
-  // Pause / Resume detector
   const togglePause = useCallback(() => {
     camera.togglePause();
     setDetectorState((prev) => (prev === 'running' ? 'paused' : prev === 'paused' ? 'running' : prev));
   }, [camera]);
 
-  // Switch camera
   const switchCamera = useCallback(async () => {
+    const nextIsUser = camera.facingMode !== 'user';
+    setIsMirrored(nextIsUser);
     await camera.toggleFacingMode();
   }, [camera]);
 
-  // Process a static sample image
+  // Process static uploaded image using unified BlazeFace + Landmark Biometric pipeline
   const processSampleImage = useCallback(
     async (imgElement: HTMLImageElement) => {
       stopLiveDetection();
@@ -336,37 +332,36 @@ export function useDetector() {
         canvas.width = imgElement.naturalWidth || 640;
         canvas.height = imgElement.naturalHeight || 480;
 
-        const faceResult = faceFinderRef.current.findFace(imgElement);
         const prediction = await modelAdapterRef.current.predict(imgElement);
+        setEngineLabel(prediction.engineLabel);
+        const tele = prediction.telemetry;
+        const faceFound = tele ? tele.faceFound : false;
+        setFaceCount(tele ? tele.faceCount : 0);
 
-        let effectiveMask = prediction.maskScore;
-        let effectiveNoMask = prediction.noMaskScore;
-        if (detectionMode === 'force_mask') {
-          effectiveMask = 0.96;
-          effectiveNoMask = 0.04;
-        } else if (detectionMode === 'force_nomask') {
-          effectiveMask = 0.04;
-          effectiveNoMask = 0.96;
-        }
+        const finalStatus = classifyWithThreshold(
+          faceFound,
+          prediction.maskScore,
+          prediction.noMaskScore,
+          tele?.coverageRating
+        );
 
-        const finalStatus: DetectionStatus = effectiveMask >= 0.50 ? 'MASK_ON' : 'NO_MASK';
-
+        const confValue = faceFound ? Math.max(prediction.maskScore, prediction.noMaskScore) : 0;
         setStatus(finalStatus);
-        setConfidence(Math.max(effectiveMask, effectiveNoMask));
-        setRawMaskScore(effectiveMask);
-        setRawNoMaskScore(effectiveNoMask);
-        if (prediction.telemetry) {
-          setTelemetry(prediction.telemetry);
+        setConfidence(confValue);
+        setRawMaskScore(prediction.maskScore);
+        setRawNoMaskScore(prediction.noMaskScore);
+        if (tele) {
+          setTelemetry(tele);
         }
 
         drawOverlay({
           canvas,
-          box: faceResult.box,
+          box: tele?.faceBox || { x: 0.25, y: 0.16, width: 0.5, height: 0.65 },
           status: finalStatus,
-          confidence: Math.max(effectiveMask, effectiveNoMask),
+          confidence: confValue,
           mirrored: false,
           isSimulated: prediction.isSimulated,
-          telemetry: prediction.telemetry,
+          telemetry: tele,
           showHud,
         });
 
@@ -376,25 +371,23 @@ export function useDetector() {
         }));
       }
     },
-    [stopLiveDetection, threshold, showHud, detectionMode]
+    [stopLiveDetection, classifyWithThreshold, showHud]
   );
 
-  // Snapshot functionality
+  // Accurate Snapshot Composition matching live mirrored preview + readable canvas HUD
   const takeSnapshot = useCallback((): string | null => {
     const video = camera.videoRef.current;
     const canvas = canvasRef.current;
     if (!canvas) return null;
 
-    // Create a temporary off-screen composition canvas
     const compCanvas = document.createElement('canvas');
     compCanvas.width = canvas.width || 640;
     compCanvas.height = canvas.height || 480;
     const compCtx = compCanvas.getContext('2d');
     if (!compCtx) return null;
 
-    // Draw video frame
     if (video && camera.isCameraActive) {
-      if (camera.facingMode === 'user') {
+      if (isMirrored) {
         compCtx.save();
         compCtx.scale(-1, 1);
         compCtx.drawImage(video, -compCanvas.width, 0, compCanvas.width, compCanvas.height);
@@ -408,21 +401,14 @@ export function useDetector() {
       compCtx.drawImage(img, 0, 0, compCanvas.width, compCanvas.height);
     }
 
-    // Overlay detector annotations
+    // Canvas HUD & boxes already match visual preview coordinates and forward text
     compCtx.drawImage(canvas, 0, 0);
-
-    // Add timestamp watermark
-    compCtx.fillStyle = 'rgba(7, 11, 20, 0.75)';
-    compCtx.fillRect(10, compCanvas.height - 34, 380, 26);
-    compCtx.fillStyle = '#2DD4BF';
-    compCtx.font = '600 11px "JetBrains Mono", monospace';
-    compCtx.fillText(`AI CAPSTONE · MASK DETECTOR · ${new Date().toLocaleTimeString()}`, 16, compCanvas.height - 17);
 
     try {
       const dataUrl = compCanvas.toDataURL('image/png');
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `mask-detector-${Date.now()}.png`;
+      a.download = `mask-zone-${Date.now()}.png`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -430,14 +416,12 @@ export function useDetector() {
     } catch {
       return null;
     }
-  }, [camera.videoRef, camera.isCameraActive, camera.facingMode, sampleImageSrc]);
+  }, [camera.videoRef, camera.isCameraActive, isMirrored, sampleImageSrc]);
 
-  // Toggle simulated scenario
   const toggleSimulatedScenario = useCallback((withMask?: boolean) => {
     modelAdapterRef.current.toggleSimulationScenario(withMask);
   }, []);
 
-  // Start simulated interactive live demo
   const startSimulatedLiveDemo = useCallback(async () => {
     camera.stopCamera();
     camera.clearError();
@@ -451,7 +435,6 @@ export function useDetector() {
     setDetectorState('running');
   }, [camera]);
 
-  // Reset detector state back to idle
   const resetToIdle = useCallback(() => {
     stopLiveDetection();
     camera.clearError();
@@ -460,11 +443,11 @@ export function useDetector() {
     setRawMaskScore(0);
     setRawNoMaskScore(0);
     setConfidence(0);
+    setFaceCount(0);
     setStatus('NO_FACE');
     setDetectorState('idle');
   }, [stopLiveDetection, camera]);
 
-  // Run animation frame loop when live camera state is running
   useEffect(() => {
     if (detectorState === 'running' && !sampleImageSrc) {
       animFrameIdRef.current = requestAnimationFrame(processFrame);
@@ -477,7 +460,6 @@ export function useDetector() {
     };
   }, [detectorState, sampleImageSrc, processFrame]);
 
-  // Visibility change listener: pause processing when tab is hidden
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.hidden && detectorState === 'running') {
@@ -494,7 +476,6 @@ export function useDetector() {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [detectorState, sampleImageSrc, processFrame]);
 
-  // Clean disposal on unmount
   useEffect(() => {
     return () => {
       if (animFrameIdRef.current) {
@@ -512,10 +493,14 @@ export function useDetector() {
     facingMode: camera.facingMode,
     isCameraActive: camera.isCameraActive,
     isPaused: camera.isPaused,
+    isMirrored,
+    setIsMirrored,
     status,
     confidence,
     rawMaskScore,
     rawNoMaskScore,
+    faceCount,
+    engineLabel,
     stats,
     threshold,
     setThreshold,
@@ -528,6 +513,7 @@ export function useDetector() {
     telemetry,
     detectionMode,
     setDetectionMode,
+    faceFinderRef,
     startLiveDetection,
     stopLiveDetection,
     startSimulatedLiveDemo,

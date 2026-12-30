@@ -1,17 +1,19 @@
 /**
  * Pluggable Model Adapter for Face Mask Detection.
- * Supports:
- * 1. Google Teachable Machine / TensorFlow.js exported model at MODEL_URL
- * 2. Dynamic lazy-loading of ML runtimes on demand
- * 3. Graceful fallback to client-side heuristic/demo simulation when model weights are not deployed
+ * Combines:
+ * 1. TensorFlow.js BlazeFace Neural Face & Landmark Detector (auto-loaded on demand)
+ * 2. Optional Google Teachable Machine exported mask classifier weights (/public/model/)
+ * 3. Landmark-anchored Biometric ROI occlusion analyzer
  */
 
 import { BiometricAnalyzer, BiometricTelemetry } from './biometricAnalyzer';
+import { FaceFinder } from './faceFinder';
 
 export interface PredictionRaw {
   maskScore: number;
   noMaskScore: number;
   isSimulated: boolean;
+  engineLabel: string;
   telemetry?: BiometricTelemetry;
 }
 
@@ -22,7 +24,6 @@ export interface IModelAdapter {
   dispose(): void;
 }
 
-// Global typing for dynamically loaded Teachable Machine runtime
 declare global {
   interface Window {
     tmImage?: {
@@ -41,6 +42,7 @@ export class TeachableMachineAdapter implements IModelAdapter {
   private isSimulatedMode: boolean = false;
   private simulationToggle: boolean = true;
   private frameCount: number = 0;
+  private faceFinder: FaceFinder = new FaceFinder();
   private biometricAnalyzer: BiometricAnalyzer = new BiometricAnalyzer();
 
   public isLoaded(): boolean {
@@ -59,9 +61,6 @@ export class TeachableMachineAdapter implements IModelAdapter {
     return this.simulationToggle;
   }
 
-  /**
-   * Toggle simulated target state for manual testing
-   */
   public toggleSimulationScenario(withMask?: boolean) {
     if (typeof withMask === 'boolean') {
       this.simulationToggle = withMask;
@@ -70,15 +69,10 @@ export class TeachableMachineAdapter implements IModelAdapter {
     }
   }
 
-  /**
-   * Dynamically loads TensorFlow.js and Teachable Machine libraries via CDN script tags
-   * to ensure initial page bundle remains < 200 KB gzipped.
-   */
   private async loadScripts(): Promise<boolean> {
     if (window.tmImage) return true;
 
     return new Promise((resolve) => {
-      // Check if scripts already injecting
       if (document.getElementById('tfjs-script') && document.getElementById('tm-script')) {
         const checkInterval = setInterval(() => {
           if (window.tmImage) {
@@ -104,32 +98,21 @@ export class TeachableMachineAdapter implements IModelAdapter {
         tmScript.src = 'https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js';
         tmScript.async = true;
 
-        tmScript.onload = () => {
-          resolve(true);
-        };
-        tmScript.onerror = () => {
-          console.warn('[ModelAdapter] TeachableMachine CDN script failed to load. Using client demo mode.');
-          resolve(false);
-        };
+        tmScript.onload = () => resolve(true);
+        tmScript.onerror = () => resolve(false);
         document.head.appendChild(tmScript);
       };
 
-      tfScript.onerror = () => {
-        console.warn('[ModelAdapter] TensorFlow.js CDN script failed to load. Using client demo mode.');
-        resolve(false);
-      };
-
+      tfScript.onerror = () => resolve(false);
       document.head.appendChild(tfScript);
     });
   }
 
-  /**
-   * Attempts to load the model from model.json and metadata.json.
-   * If not found, falls back gracefully to Simulated Demo mode.
-   */
   public async load(modelUrl: string): Promise<boolean> {
     try {
-      // 1. Verify if local model files actually exist via HEAD request
+      // Pre-load BlazeFace Neural Face & Landmark Detector in parallel with optional TM model check
+      const neuralReadyPromise = this.faceFinder.ensureNeuralModel();
+
       const modelJsonUrl = `${modelUrl.replace(/\/$/, '')}/model.json`;
       const metadataJsonUrl = `${modelUrl.replace(/\/$/, '')}/metadata.json`;
 
@@ -143,8 +126,9 @@ export class TeachableMachineAdapter implements IModelAdapter {
         filesExist = false;
       }
 
+      await neuralReadyPromise;
+
       if (filesExist) {
-        // Load runtime scripts
         const scriptsLoaded = await this.loadScripts();
         if (scriptsLoaded && window.tmImage) {
           this.model = await window.tmImage.load(modelJsonUrl, metadataJsonUrl);
@@ -154,23 +138,17 @@ export class TeachableMachineAdapter implements IModelAdapter {
         }
       }
 
-      // If local files or CDN are unavailable, initialize simulated demonstration mode
-      console.info('[ModelAdapter] Local model files absent in /public/model/. Activating client fallback Demo Mode.');
-      this.isSimulatedMode = true;
+      this.isSimulatedMode = false;
       this.isModelLoaded = true;
       return true;
     } catch (err) {
-      console.warn('[ModelAdapter] Model loading error:', err);
-      // Still enable simulation demo mode so user can test the UI
-      this.isSimulatedMode = true;
+      console.warn('[ModelAdapter] Model loading warning:', err);
+      this.isSimulatedMode = false;
       this.isModelLoaded = true;
       return true;
     }
   }
 
-  /**
-   * Run inference on input video or image source
-   */
   public async predict(source?: HTMLVideoElement | HTMLImageElement): Promise<PredictionRaw> {
     if (!this.isModelLoaded) {
       throw new Error('Model has not been initialized');
@@ -178,69 +156,71 @@ export class TeachableMachineAdapter implements IModelAdapter {
 
     this.frameCount++;
 
-    // 1. Run Computer Vision Biometric Frame Analysis if visual source is available
-    let telemetry: BiometricTelemetry | undefined;
     if (source) {
-      telemetry = this.biometricAnalyzer.analyzeFrame(source);
-    }
+      // 1. Run BlazeFace Neural Face & 6-Landmark Detection (or YCbCr fallback)
+      const faceResult = await this.faceFinder.detectFaces(source);
 
-    // 2. Real Teachable Machine Model Inference (if weights present)
-    if (!this.isSimulatedMode && this.model && source) {
-      try {
-        const predictions = await this.model.predict(source);
-        let maskScore = 0.5;
-        let noMaskScore = 0.5;
+      // 2. Analyze Mask Occlusion Anchored Directly on Face Landmarks
+      const telemetry = this.biometricAnalyzer.analyzeFrame(source, faceResult);
+      const engineLabel =
+        faceResult.engine === 'BLAZEFACE_NN'
+          ? this.model
+            ? 'BlazeFace + Teachable Machine'
+            : 'BlazeFace Neural + Biometric ROI'
+          : 'YCbCr Biometric Fallback';
 
-        for (const pred of predictions) {
-          const name = pred.className.toLowerCase();
-          if (name.includes('with') && name.includes('mask')) {
-            maskScore = pred.probability;
-          } else if (name.includes('without') || name.includes('no mask')) {
-            noMaskScore = pred.probability;
-          } else if (name.includes('mask')) {
-            maskScore = pred.probability;
+      // 3. Optional Teachable Machine CNN Classifier Fusion (if /public/model/model.json exists)
+      if (this.model && telemetry.faceFound) {
+        try {
+          const predictions = await this.model.predict(source);
+          let maskScore = 0.5;
+          let noMaskScore = 0.5;
+
+          for (const pred of predictions) {
+            const name = pred.className.toLowerCase();
+            if (name.includes('with') && name.includes('mask')) {
+              maskScore = pred.probability;
+            } else if (name.includes('without') || name.includes('no mask')) {
+              noMaskScore = pred.probability;
+            } else if (name.includes('mask')) {
+              maskScore = pred.probability;
+            }
           }
-        }
 
-        // Fuse neural net score with biometric occlusion telemetry for optimal precision
-        if (telemetry && telemetry.faceFound) {
           maskScore = maskScore * 0.65 + telemetry.maskOcclusionScore * 0.35;
           noMaskScore = 1 - maskScore;
+
+          return {
+            maskScore,
+            noMaskScore,
+            isSimulated: false,
+            engineLabel,
+            telemetry,
+          };
+        } catch (err) {
+          console.error('[ModelAdapter] TM inference failed, using BlazeFace + Biometric:', err);
         }
-
-        return {
-          maskScore,
-          noMaskScore,
-          isSimulated: false,
-          telemetry,
-        };
-      } catch (err) {
-        console.error('[ModelAdapter] Inference failed, falling back to biometric/heuristic:', err);
       }
-    }
 
-    // 3. High-Precision On-Device Computer Vision Biometric Mode
-    // If a live video/photo source is provided, use the real pixel-by-pixel biometric telemetry!
-    if (source && telemetry && telemetry.faceFound) {
       return {
-        maskScore: telemetry.maskOcclusionScore,
-        noMaskScore: 1 - telemetry.maskOcclusionScore,
-        isSimulated: false, // Real vision analysis of live webcam stream!
+        maskScore: telemetry.faceFound ? telemetry.maskOcclusionScore : 0,
+        noMaskScore: telemetry.faceFound ? 1 - telemetry.maskOcclusionScore : 0,
+        isSimulated: false,
+        engineLabel,
         telemetry,
       };
     }
 
-    // 4. Fallback Synthetic Scenario (for offline preset buttons or camera-less testing)
+    // Fallback when no visual source is supplied
     const jitter = Math.sin(this.frameCount * 0.15) * 0.04;
     const baseTarget = this.simulationToggle ? 0.94 : 0.08;
     const computedMaskScore = Math.min(0.99, Math.max(0.01, baseTarget + jitter));
-    const computedNoMaskScore = 1 - computedMaskScore;
 
     return {
       maskScore: computedMaskScore,
-      noMaskScore: computedNoMaskScore,
+      noMaskScore: 1 - computedMaskScore,
       isSimulated: true,
-      telemetry,
+      engineLabel: 'Simulation Preset',
     };
   }
 

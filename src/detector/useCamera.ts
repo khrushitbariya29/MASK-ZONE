@@ -3,7 +3,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 export type CameraFacingMode = 'user' | 'environment';
 
 export interface CameraError {
-  type: 'PERMISSION_DENIED' | 'NOT_FOUND' | 'INSECURE_CONTEXT' | 'UNSUPPORTED' | 'UNKNOWN';
+  type: 'PERMISSION_DENIED' | 'NOT_FOUND' | 'INSECURE_CONTEXT' | 'UNSUPPORTED' | 'IN_USE' | 'UNKNOWN';
   message: string;
   solution: string;
 }
@@ -14,78 +14,122 @@ export function useCamera() {
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [isPaused, setIsPaused] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<CameraError | null>(null);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  // Stop camera tracks cleanly
-  const stopCamera = useCallback(() => {
-    if (stream) {
-      stream.getTracks().forEach((track) => {
-        track.stop();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopTracks = (target: MediaStream | null) => {
+    if (target) {
+      target.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {
+          // ignore
+        }
       });
-      setStream(null);
     }
+  };
+
+  // Stop camera tracks cleanly without stale closure bugs
+  const stopCamera = useCallback(() => {
+    stopTracks(streamRef.current);
+    streamRef.current = null;
+    setStream(null);
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
     setIsCameraActive(false);
     setIsPaused(false);
-  }, [stream]);
+  }, []);
 
-  // Request camera access
+  // Wait for video metadata so dimensions (> 0) exist immediately on live stream start
+  const attachAndPlayVideo = async (video: HTMLVideoElement, mediaStream: MediaStream) => {
+    video.srcObject = mediaStream;
+    await new Promise<void>((resolve) => {
+      if (video.readyState >= 1 && video.videoWidth > 0) {
+        resolve();
+        return;
+      }
+      const timeout = window.setTimeout(() => {
+        video.removeEventListener('loadedmetadata', onMeta);
+        resolve();
+      }, 2500);
+      const onMeta = () => {
+        window.clearTimeout(timeout);
+        video.removeEventListener('loadedmetadata', onMeta);
+        resolve();
+      };
+      video.addEventListener('loadedmetadata', onMeta);
+    });
+    try {
+      await video.play();
+    } catch {
+      // Autoplay might settle cleanly on user-triggered event
+    }
+  };
+
   const startCamera = useCallback(
     async (mode: CameraFacingMode = facingMode) => {
       setCameraError(null);
 
-      // 1. Check secure context (HTTPS or localhost)
       const isLocalhost =
         window.location.hostname === 'localhost' ||
         window.location.hostname === '127.0.0.1' ||
         window.location.hostname === '[::1]';
       if (!window.isSecureContext && !isLocalhost) {
-        const err: CameraError = {
+        setCameraError({
           type: 'INSECURE_CONTEXT',
           message: 'Webcam access requires a secure HTTPS connection.',
-          solution: 'Please access this site over HTTPS or localhost to use the live camera detector.',
-        };
-        setCameraError(err);
+          solution: 'Open this site over HTTPS or localhost to enable the live camera.',
+        });
         return false;
       }
 
-      // 2. Check mediaDevices API support
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        const err: CameraError = {
+        setCameraError({
           type: 'UNSUPPORTED',
-          message: 'Your browser does not support the camera MediaDevices API.',
-          solution: 'Try opening this website in modern Google Chrome, Microsoft Edge, or Safari.',
-        };
-        setCameraError(err);
+          message: 'Your browser does not support camera capture.',
+          solution: 'Try Chrome, Edge, or Safari, or switch to Upload Image mode.',
+        });
         return false;
       }
 
-      // Stop any existing stream
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      // Cleanly terminate previous stream before opening new one
+      stopTracks(streamRef.current);
+      streamRef.current = null;
 
       try {
-        const constraints: MediaStreamConstraints = {
-          audio: false,
-          video: {
-            facingMode: mode,
-            width: { ideal: 640 },
-            height: { ideal: 480 },
-          },
-        };
+        let mediaStream: MediaStream;
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: {
+              facingMode: { ideal: mode },
+              width: { ideal: 640 },
+              height: { ideal: 480 },
+              frameRate: { ideal: 30, max: 30 },
+            },
+          });
+        } catch (constraintErr: unknown) {
+          const e = constraintErr as Error;
+          if (e.name === 'OverconstrainedError') {
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: true,
+            });
+          } else {
+            throw constraintErr;
+          }
+        }
 
-        const mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        streamRef.current = mediaStream;
         setStream(mediaStream);
         setFacingMode(mode);
         setIsCameraActive(true);
         setIsPaused(false);
 
         if (videoRef.current) {
-          videoRef.current.srcObject = mediaStream;
-          await videoRef.current.play();
+          await attachAndPlayVideo(videoRef.current, mediaStream);
         }
 
         return true;
@@ -97,19 +141,25 @@ export function useCamera() {
           cameraErr = {
             type: 'PERMISSION_DENIED',
             message: 'Camera permission was denied.',
-            solution: 'Click the camera/lock icon in your browser URL bar, grant permission, and refresh.',
+            solution: 'Allow camera access in your browser address bar settings and click Retry.',
           };
         } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
           cameraErr = {
             type: 'NOT_FOUND',
-            message: 'No physical webcam or video device was found.',
-            solution: 'Connect a camera or use "Try with a sample image" mode below.',
+            message: 'No camera device detected.',
+            solution: 'Connect a webcam or use the Upload Image tab to test photos.',
+          };
+        } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+          cameraErr = {
+            type: 'IN_USE',
+            message: 'Camera is busy or locked by another app.',
+            solution: 'Close Zoom, Teams, or other camera tabs and click Retry.',
           };
         } else {
           cameraErr = {
             type: 'UNKNOWN',
-            message: error.message || 'Unable to access the camera.',
-            solution: 'Ensure no other application is using your camera, and try again.',
+            message: error.message || 'Unable to start camera.',
+            solution: 'Verify camera permissions or switch to Upload Image mode.',
           };
         }
 
@@ -118,34 +168,31 @@ export function useCamera() {
         return false;
       }
     },
-    [facingMode, stream]
+    [facingMode]
   );
 
-  // Switch facing mode (front / back)
   const toggleFacingMode = useCallback(async () => {
-    const nextMode = facingMode === 'user' ? 'environment' : 'user';
-    await startCamera(nextMode);
+    const nextMode: CameraFacingMode = facingMode === 'user' ? 'environment' : 'user';
+    return startCamera(nextMode);
   }, [facingMode, startCamera]);
 
-  // Pause / Resume camera feed
   const togglePause = useCallback(() => {
-    if (stream) {
-      const videoTrack = stream.getVideoTracks()[0];
+    const active = streamRef.current;
+    if (active) {
+      const videoTrack = active.getVideoTracks()[0];
       if (videoTrack) {
         videoTrack.enabled = !videoTrack.enabled;
         setIsPaused(!videoTrack.enabled);
       }
     }
-  }, [stream]);
+  }, []);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (stream) {
-        stream.getTracks().forEach((track) => track.stop());
-      }
+      stopTracks(streamRef.current);
+      streamRef.current = null;
     };
-  }, [stream]);
+  }, []);
 
   return {
     videoRef,

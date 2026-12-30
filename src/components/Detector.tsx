@@ -56,16 +56,19 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
     isCameraActive,
     isPaused,
     facingMode,
+    isMirrored,
+    setIsMirrored,
     status,
     confidence,
     rawMaskScore,
     rawNoMaskScore,
+    faceCount,
+    engineLabel,
     stats,
     threshold,
     setThreshold,
     soundEnabled,
     setSoundEnabled,
-    isSimulated,
     sampleImageSrc,
     showHud,
     setShowHud,
@@ -80,7 +83,6 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
   } = useDetector();
 
   const [mode, setMode] = useState<InputMode>('camera');
-  const [isMirrored, setIsMirrored] = useState(true);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessingUpload, setIsProcessingUpload] = useState(false);
   const [uploadError, setUploadError] = useState<{ title: string; detail: string } | null>(null);
@@ -315,7 +317,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
       case 'MASK_ON':
         return {
           label: `Mask ON ✓ ${confPercent}%`,
-          hint: 'Protective mask clearly covers nose and mouth.',
+          hint: telemetry?.decisionReason || 'Protective mask clearly covers nose and mouth.',
           icon: <CheckCircle2 className="w-5 h-5 text-brand-ok" aria-hidden="true" />,
           pill: 'text-brand-ok bg-brand-ok/15 border-brand-ok/40',
           ringStroke: '#00FF9D',
@@ -323,7 +325,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
       case 'NO_MASK':
         return {
           label: `No Mask ✕ ${confPercent}%`,
-          hint: 'Unmasked lower face detected inside frame.',
+          hint: telemetry?.decisionReason || 'Unmasked lower face detected inside frame.',
           icon: <AlertCircle className="w-5 h-5 text-brand-bad" aria-hidden="true" />,
           pill: 'text-brand-bad bg-brand-bad/15 border-brand-bad/40',
           ringStroke: '#FF4D6D',
@@ -331,7 +333,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
       case 'UNCERTAIN':
         return {
           label: `Improper Mask · ${confPercent}%`,
-          hint: 'Low confidence or partial coverage — check positioning.',
+          hint: telemetry?.decisionReason || 'Low confidence or partial coverage — pull mask over nose.',
           icon: <HelpCircle className="w-5 h-5 text-brand-warn" aria-hidden="true" />,
           pill: 'text-brand-warn bg-brand-warn/15 border-brand-warn/40',
           ringStroke: '#FFC145',
@@ -339,7 +341,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
       default:
         return {
           label: 'No Face Found',
-          hint: 'Center face clearly with frontal lighting.',
+          hint: telemetry?.decisionReason || 'Center face clearly with frontal lighting.',
           icon: <UserX className="w-5 h-5 text-brand-muted" aria-hidden="true" />,
           pill: 'text-brand-text bg-white/10 border-white/20',
           ringStroke: '#2979FF',
@@ -348,7 +350,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
   };
 
   const verdict = renderVerdictBadge();
-  const faceCount = hasActiveResult && status !== 'NO_FACE' ? 1 : 0;
+  const visibleFaces = hasActiveResult && status !== 'NO_FACE' ? Math.max(1, faceCount) : 0;
 
   return (
     <section
@@ -503,7 +505,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
                   ref={videoRef}
                   playsInline
                   muted
-                  className={`w-full h-full object-cover ${isMirrored ? '-scale-x-100' : ''} ${
+                  className={`w-full h-full object-contain bg-[#060911] ${isMirrored ? '-scale-x-100' : ''} ${
                     mode === 'camera' && isCameraActive ? 'block' : 'hidden'
                   }`}
                 />
@@ -513,17 +515,17 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
                   <img
                     src={sampleImageSrc}
                     alt="Uploaded photo preview"
-                    className={`w-full h-full object-contain bg-[#060911] ${isMirrored ? '-scale-x-100' : ''}`}
+                    className="w-full h-full object-contain bg-[#060911]"
                   />
                 )}
 
-                {/* Bounding Box & Rounded Corner-Bracket Canvas Overlay */}
+                {/* Bounding Box & Rounded Corner-Bracket Canvas Overlay (Never CSS-mirrored; drawOverlay handles coordinates) */}
                 <canvas
                   ref={canvasRef}
                   aria-hidden="true"
                   className={`absolute inset-0 w-full h-full pointer-events-none object-contain ${
-                    isMirrored ? '-scale-x-100' : ''
-                  } ${(mode === 'camera' && isCameraActive) || (mode === 'upload' && sampleImageSrc) ? 'block' : 'hidden'}`}
+                    (mode === 'camera' && isCameraActive) || (mode === 'upload' && sampleImageSrc) ? 'block' : 'hidden'
+                  }`}
                 />
 
                 {/* Top Floating Video Status Indicator */}
@@ -891,7 +893,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
                 <div className="glass-subtle p-3.5 text-center">
                   <span className="text-[10px] font-mono text-brand-muted uppercase block">People</span>
                   <strong className="font-heading text-lg text-brand-text tabular-nums">
-                    {faceCount}
+                    {visibleFaces}
                   </strong>
                 </div>
                 <div className="glass-subtle p-3.5 text-center">
@@ -936,7 +938,7 @@ export const Detector: React.FC<DetectorProps> = ({ onMoodChange }) => {
                   className="w-full accent-[#00E5FF] cursor-pointer"
                 />
                 <div className="flex items-center justify-between text-[11px] font-mono text-brand-muted">
-                  <span>Engine: {isSimulated ? 'Spatial Biometric Heuristic' : 'TensorFlow.js Model'}</span>
+                  <span>Engine: {engineLabel}</span>
                   {telemetry && (
                     <button
                       type="button"
