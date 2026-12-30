@@ -80,12 +80,13 @@ export class PredictionSmoother {
       this.currentBox = null;
     }
 
-    const finalConfidence =
+    const rawConfidence =
       this.currentStatus === 'MASK_ON'
         ? avgMask
         : this.currentStatus === 'NO_MASK'
         ? avgNoMask
         : Math.max(avgMask, avgNoMask);
+    const finalConfidence = Math.min(0.99, Math.max(0, rawConfidence));
 
     return {
       status: this.currentStatus,

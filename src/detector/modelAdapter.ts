@@ -119,7 +119,9 @@ export class TeachableMachineAdapter implements IModelAdapter {
       let filesExist = false;
       try {
         const checkRes = await fetch(modelJsonUrl, { method: 'HEAD' });
-        if (checkRes.ok) {
+        const contentType = checkRes.headers.get('content-type') || '';
+        // Ensure SPA HTML fallback (text/html 200) is not mistaken for model.json
+        if (checkRes.ok && contentType.toLowerCase().includes('json')) {
           filesExist = true;
         }
       } catch {
