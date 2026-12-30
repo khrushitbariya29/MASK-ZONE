@@ -52,7 +52,7 @@ export const PROJECT_DATA = {
   // Mentors & Leadership
   teacher: {
     name: "Mr. Priyank Ranjit Solanki",
-    department: "Computer Science",
+    department: "Artificial Intelligence (AI)",
     role: "Teacher / Supervisor"
   },
   principal: {
@@ -261,7 +261,7 @@ export const PROJECT_DATA = {
 
   acknowledgment: {
     title: "Acknowledgment",
-    text: "We express our sincere gratitude to our Computer Science teacher, Mr. Priyank Ranjit Solanki, for his invaluable guidance, continuous encouragement, and technical suggestions throughout the development of this project. We are also deeply grateful to our Principal, Mr. Jobin K. George, for providing the necessary facilities and support. Finally, we thank our school administration and all respondents who participated in testing and user feedback."
+    text: "We express our sincere gratitude to our Artificial Intelligence (AI) teacher, Mr. Priyank Ranjit Solanki, for his invaluable guidance, continuous encouragement, and technical suggestions throughout the development of this project. We are also deeply grateful to our Principal, Mr. Jobin K. George, for providing the necessary facilities and support. Finally, we thank our school administration and all respondents who participated in testing and user feedback."
   },
 
   // Project Overview & Academic Profile (Section 01)

@@ -129,7 +129,7 @@ export const LogbookModal: React.FC<LogbookModalProps> = ({ isOpen, onClose }) =
           {/* Mentors & Institutional Leadership */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-brand-surface-2/40 border border-brand-border print:bg-gray-50 print:border-gray-300">
             <div>
-              <span className="text-[11px] font-mono text-brand-muted uppercase block">Computer Science Teacher & Supervisor</span>
+              <span className="text-[11px] font-mono text-brand-muted uppercase block">Artificial Intelligence (AI) Teacher &amp; Supervisor</span>
               <strong className="text-base text-brand-text print:text-black">{PROJECT_DATA.teacher.name}</strong>
               <p className="text-xs text-brand-muted print:text-gray-600">{PROJECT_DATA.teacher.department}</p>
             </div>
